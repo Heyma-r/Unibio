@@ -57,6 +57,45 @@
             color-scheme: light;
         }
 
+        .theme-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 20;
+            min-width: 76px;
+            height: 38px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--tx);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 0 12px;
+            font: 600 12px inherit;
+            cursor: pointer;
+            transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--acc);
+        }
+
+        .theme-toggle .theme-icon {
+            font-size: 15px;
+            line-height: 1;
+        }
+
+        body,
+        .auth-card,
+        .input-wrap input,
+        .input-wrap select,
+        .demo-btn {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
@@ -433,6 +472,12 @@
 </head>
 
 <body>
+    <button type="button" id="themeToggle" class="theme-toggle" onclick="toggleTheme()"
+        aria-label="Switch to light mode" title="Switch theme">
+        <span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span>
+        <span id="themeLabel">Dark</span>
+    </button>
+
     <div class="auth-container">
         <div class="brand-header">
             <div class="logo">UniBio Purchase<i>.</i></div>
@@ -516,6 +561,33 @@
     <script>
         const AUTH_KEY = "unibio_auth_user";
         const APP_PAGE = "UniBio Purchase - with Stock.html";
+        const THEME_KEY = "unibio_theme";
+
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            root.setAttribute("data-theme", theme);
+            const isLight = theme === "light";
+            const icon = document.getElementById("themeIcon");
+            const label = document.getElementById("themeLabel");
+            const toggle = document.getElementById("themeToggle");
+            if (icon) icon.textContent = isLight ? "☀" : "☾";
+            if (label) label.textContent = isLight ? "Light" : "Dark";
+            if (toggle) {
+                toggle.setAttribute("aria-label", isLight ? "Switch to dark mode" : "Switch to light mode");
+                toggle.setAttribute("aria-pressed", String(isLight));
+            }
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute("data-theme") ||
+                (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+            const next = current === "dark" ? "light" : "dark";
+            localStorage.setItem(THEME_KEY, next);
+            applyTheme(next);
+        }
+
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        applyTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 
         // Preconfigured user database
         const USERS = [

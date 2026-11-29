@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>UniBio Purchase</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <style>
         :root {
             --bg: #1a1f1e;
@@ -50,6 +51,51 @@
             --bad: #b8472a;
             --warn: #9a6f10;
             color-scheme: light
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: auto;
+            right: calc(12px + env(safe-area-inset-right, 0px));
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            z-index: 20;
+            width: 34px;
+            min-width: 34px;
+            height: 34px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: var(--card);
+            color: var(--tx);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            font: 600 12px inherit;
+            cursor: pointer;
+            transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease
+        }
+
+        .theme-toggle #themeLabel {
+            display: none
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--acc)
+        }
+
+        .theme-toggle .theme-icon {
+            font-size: 15px;
+            line-height: 1
+        }
+
+        body,
+        .card,
+        .auth-card,
+        input,
+        select,
+        textarea {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease
         }
 
         html {
@@ -119,6 +165,28 @@
             background: rgba(255, 255, 255, .14);
             color: #fff;
             font-weight: 600
+        }
+
+        .nav-heading {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: #8aa0bb;
+            text-transform: uppercase;
+            padding: 12px 10px 4px;
+            margin-top: 6px;
+        }
+
+        nav button.nav-sub {
+            padding-left: 20px;
+            font-size: 13px;
+            color: #b0c4de;
+        }
+
+        nav button.nav-sub:before {
+            width: 4px;
+            height: 4px;
+            background: #627b99;
         }
 
         .badge {
@@ -563,6 +631,21 @@
             font-weight: 700
         }
 
+        .po-logo {
+            display: block;
+            width: 120px;
+            height: auto;
+            margin: 0 auto 2px;
+            mix-blend-mode: multiply
+        }
+
+        .po-seal img {
+            display: block;
+            width: 108px;
+            height: auto;
+            mix-blend-mode: multiply
+        }
+
         .pill {
             display: inline-block;
             border-radius: 12px;
@@ -689,6 +772,15 @@
                 width: auto
             }
 
+            .nav-heading {
+                display: none;
+            }
+
+            nav button.nav-sub {
+                padding-left: 10px;
+                font-size: inherit;
+            }
+
             .who {
                 display: flex;
                 flex-direction: row;
@@ -719,7 +811,8 @@
             .link,
             .top,
             .note,
-            .noprint {
+            .noprint,
+            .theme-toggle {
                 display: none !important
             }
 
@@ -754,11 +847,139 @@
             .doc table {
                 min-width: 0
             }
+
+            .po-document {
+                max-width: none;
+                margin: 0;
+                padding: 8px;
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                line-height: 1.3;
+            }
+
+            .po-header {
+                text-align: center;
+                margin-bottom: 22px;
+            }
+
+            .po-header h2 {
+                margin: 0;
+                font-size: 16px;
+            }
+
+            .po-address {
+                margin-top: 2px;
+            }
+
+            .po-title {
+                margin-top: 14px;
+                font-size: 16px;
+                font-weight: 700;
+            }
+
+            .po-parties {
+                display: grid;
+                grid-template-columns: 1.35fr 1fr;
+                gap: 8px 24px;
+                margin: 0 8px 18px;
+            }
+
+            .po-meta {
+                padding-top: 1.3em;
+            }
+
+            .po-table-wrap {
+                overflow: visible;
+            }
+
+            .po-items {
+                width: 100%;
+                min-width: 0;
+                border-collapse: collapse;
+            }
+
+            .po-items th,
+            .po-items td {
+                border: 1px solid #ccc !important;
+                padding: 5px 7px;
+                color: #111 !important;
+                font-size: 12px;
+            }
+
+            .po-items th {
+                color: #00f !important;
+                text-align: center;
+                font-weight: 700;
+            }
+
+            .po-items td:nth-child(3),
+            .po-items td:nth-child(4),
+            .po-items td:nth-child(5),
+            .po-items td:nth-child(6),
+            .po-items td:nth-child(7),
+            .po-items td:nth-child(8) {
+                text-align: right;
+            }
+
+            .po-items td:first-child {
+                text-align: center;
+            }
+
+            .po-items td:nth-child(2) {
+                text-align: left;
+            }
+
+            .po-items .tot td {
+                font-weight: 700;
+            }
+
+            .po-items .tot td:first-child {
+                text-align: right;
+            }
+
+            .po-items .tot td:last-child {
+                text-align: right;
+            }
+
+            .po-footer {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                align-items: end;
+                margin: 12px 8px 0;
+                min-height: 112px;
+            }
+
+            .po-signature {
+                text-align: right;
+            }
+
+            .po-signature-img {
+                display: block;
+                width: 112px;
+                height: auto;
+                margin-left: auto;
+            }
+
+            .po-signature-label {
+                margin-top: 4px;
+            }
+
+            .po-header,
+            .po-parties,
+            .po-footer {
+                break-inside: avoid;
+            }
         }
     </style>
 </head>
 
 <body>
+    <button type="button" id="themeToggle" class="theme-toggle" onclick="toggleTheme()"
+        aria-label="Switch to light mode" title="Switch theme">
+        <span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span>
+        <span id="themeLabel">Dark</span>
+    </button>
+
     <!-- Embedded Login View (displayed if not authenticated) -->
     <div id="loginScreen" class="auth-view" style="display:none">
         <div class="auth-container">
@@ -837,6 +1058,33 @@
     <script>
         const KEY = "unibio_purchase_v2", pad = n => String(n).padStart(3, "0"), inr = n => "₹" + Number(n || 0).toLocaleString("en-IN"), today = () => new Date().toISOString().slice(0, 10);
         const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+        const THEME_KEY = "unibio_theme";
+
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            root.setAttribute("data-theme", theme);
+            const isLight = theme === "light";
+            const icon = document.getElementById("themeIcon");
+            const label = document.getElementById("themeLabel");
+            const toggle = document.getElementById("themeToggle");
+            if (icon) icon.textContent = isLight ? "☀" : "☾";
+            if (label) label.textContent = isLight ? "Light" : "Dark";
+            if (toggle) {
+                toggle.setAttribute("aria-label", isLight ? "Switch to dark mode" : "Switch to light mode");
+                toggle.setAttribute("aria-pressed", String(isLight));
+            }
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute("data-theme") ||
+                (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+            const next = current === "dark" ? "light" : "dark";
+            localStorage.setItem(THEME_KEY, next);
+            applyTheme(next);
+        }
+
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        applyTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 
         /* ---------- Authentication & Session ---------- */
         const AUTH_KEY = "unibio_auth_user";
@@ -1015,7 +1263,7 @@
                 return true;
             }
         }
-        const PR = { "Unibio": { "Southern India": [["Frozen Squid", "1 kg", 682.0], ["Krill", "1 kg", 577.5], ["Vitamin C", "1 kg", 1770.0]], "I & V Bio India Pvt Ltd": [["Artemia", "1 kg", 2300.0]], "Amiti Bluetech Solutions": [["Am Garcin", "1 kg", 1500.0], ["Polychaetes", "1 kg", 6000.0]], "Aqua World": [["Astaxanthine", "500 g", 5900.0], ["Bectodine", "1 litre", 275.0], ["ET 600", "100 g", 2200.0], ["L Taurine", "1 kg", 3600.0], ["Mineral Mix", "1 kg", 1000.0], ["Paprika Powder", "454 g", 700.0], ["Refractometer", "Nos", 2500.0], ["Treflan", "100 ml", 500.0]], "Vitamax": [], "RRR Aqua Needs": [["Sea Fresh", "10 kg", 3398.0], ["Uniclear", "20 liter", 3996.0]], "Epicin D": [], "Laashi Exports Limited": [["1 Car", "500 g", 3430.0], ["2 CD", "500 g", 3430.0], ["3 CD", "500 g", 3260.0], ["CID", "500 g", 2400.0], ["FIT", "500 g", 3500.0], ["Lansy Shrimp Flake 150", "1 kg", 2200.0], ["MIC", "500 g", 8200.0], ["PL 150", "1 kg", 2610.0], ["PL 300", "1 kg", 2610.0], ["Pro 2", "500 g", 2200.0], ["Pro Tab", "500 g", 2385.0], ["Pro W", "500 g", 2800.0], ["RW 400", "1 kg", 2110.0], ["Sano 2/5", "1 kg", 2225.0], ["Sano 5/8", "1 kg", 1400.0], ["Squid", "1 kg", 546.0], ["EG Artemia Orange", "425 g", 2725.0], ["Separt Artemia", "425 g", 2725.0]], "Priyanka Enterprises": [["EZ Artemia 1", "1 kg", 4000.0], ["EZ Artemia 2", "1 kg", 3800.0], ["EZ Larva 1", "1 kg", 5250.0], ["EZ Larva 2", "1 kg", 5050.0], ["EZ Larva 3", "1 kg", 4250.0], ["Flake", "10 kg", 17000.0], ["Krill", "1 kg", 551.25], ["Larva z Plus 100-150", "1 Nos", 2400.0], ["MP2", "1 kg", NaN], ["MP3", "1 kg", 2650.0], ["MP4", "1 kg", 2650.0], ["Redimate", "15 kg", 45000.0], ["Rescue Probiotics", "500 g", 3125.0], ["Scallops", "1 kg", 1890.0], ["Summit Artemia", "425 g", 2913.75], ["Treflan", "100 ml", 1200.0], ["Z pro 150", "500 g", 1750.0], ["Z pro 250", "500 g", 1175.0], ["Z pro 350", "500 g", 1025.0]], "ABE / Aquabios Enterprises": [["Bectocell 10", "500g", 3920.0], ["Biogen", "500g", 2800.0], ["Decazyme", "500 g", 2500.0], ["Epilite Mysis", "1 litre", 3600.0], ["Epilite Zoea", "1 litre", 3700.0], ["OSI Spirulina", "500g", 2800.0], ["Pro Tab", "1 kg", 5000.0], ["Sya Aqua Mysis", "425 g", 3200.0], ["Sya Aqua Zoea", "425 g", 3300.0], ["Vitamin C", "1 kg", 1770.0], ["Vitaminium", "500 g", 2500.0], ["VT 600", "100 g", 1000.0], ["Zeigler Spirulina", "500g", 2600.0]], "Epicin Hatchery": [], "Rhia Scientific Concerns": [["Calcium Hypochlorite 65%", "1 kg", 283.2], ["Calcium Oxide", "1 kg", 218.0], ["Calcon Carboxylic Acid", "1 g", 160.0], ["Chromogenic Agar", "500 g", 15576.0], ["Cupric Sulphate", "500 g", 925.0], ["Cyanacobalamine", "1 g", 2908.7], ["D biotin", "1 g", 998.28], ["Demineral Water", "1 litre", 407.0], ["EDTA - Commercial", "1 kg", 101.0], ["EDTA - LR", "1 kg", 814.2], ["Ethanol", "500 Ml", 879.1], ["Ferric Chloride", "500 g", 429.5], ["Formalin - LR", "5 litre", 1633.12], ["Hydrochloric Acid", "1 litre", 15.3], ["Hypochlorine", "1 litre", 25.96], ["Iodophpur", "1 litre", 704.46], ["Lactophenol Cotton Blue solutions", "1 Nos", 430.0], ["Malachite Green Dye", "1 Nos", 212.0], ["Manganese Chloride", "500 g", 1046.6], ["Methyl Orange", "125 ml", 379.96], ["O-Tolidine", "500 ml", 418.9], ["Peptone Yeast Glucose Agar-500g", "1 Nos", 6658.0], ["Phenol", "500 g", 1330.0], ["Phenolphthalein", "125 ml", 324.5], ["Potassium hydroxide pellets", "1 kg", 2254.0], ["Potassium Permanganate", "1 kg", 575.84], ["Sabouraud dextrose agar", "1 Nos", 6402.0], ["Soap Oil", "1 litre", 50.74], ["Sodium Bicarbonate - Commercial", "1 kg", 91.0], ["Sodium Bicarbonate - LR", "1 kg", 849.6], ["Sodium dihydrogen ortho phosphate", "500 g", 1115.1], ["Sodium Hypochlorite", "1 litre", 1351.0], ["Sodium Nitrate", "1 kg", 1746.4], ["Sodium Silicate", "1 kg", 759.92], ["Sulphuric acid", "500 ml", 300.0], ["TCBS Agar", "500 g", 6949.02], ["Thiamine Hydrochloride", "25 g", 998.28], ["Trizol", "1 Nos", 2537.0]], "Arunachala Enterprises": [["Red pepper Enrichment", "1 litre", 4463.0], ["Royal Cavier 100-200", "1 kg", 6723.6], ["Royal Cavier 5-50", "400 g", 3320.0], ["Royal Cavier 50-100", "400 g", 3007.0], ["Royal pepper Protein", "1 litre", 3434.0]], "Marine Leader India": [["Choline Chloride", "500 g", 1250.0], ["Novobiotics", "500 ml", 4500.0], ["Vitamin C", "1 kg", 708.0]], "Arudra Bio Tech": [["Rubber Band", "1 kg", 399.0]], "GK": [], "Printed Packing Cover": [], "Plain Packing Cover": [] }, "Unit 2": { "Southern India": [["Frozen Squid", "1 kg", 682.0], ["Krill", "1 kg", 577.5], ["Vitamin C", "1 kg", 1770.0]], "I & V Bio India Pvt Ltd": [["Artemia", "1 kg", 2300.0]], "Amiti Bluetech Solutions": [["Polychaetes", "1 kg", 6000.0]], "Aqua World": [["Astaxanthine", "500 g", 5900.0], ["Bectodine", "1 litre", 275.0], ["Cod Liver oil", "1 litre", 700.0], ["ET 600", "100 g", 2200.0], ["L Taurine", "1 kg", 3600.0], ["Mineral Mix", "1 kg", 1000.0], ["Paprika Powder", "454 g", 700.0], ["Refractometer", "Nos", 2500.0], ["Treflan", "100 ml", 500.0], ["Vitamax", "1 kg", 4200.0], ["Vitamin A", "500 g", 3400.0], ["Yeast", "500 g", 4200.0]], "RRR Aqua Needs": [["Calcium Chloride", "5 kg", 1073.0], ["Magnesium Chloride", "5 kg", 1073.0], ["Sea Fresh", "10 kg", 3398.0], ["Uniclear", "20 liter", 3996.0]], "Laashi Exports Limited": [["1 Car", "500 g", 3430.0], ["2 CD", "500 g", 3430.0], ["3 CD", "500 g", 3260.0], ["CID", "500 g", 2400.0], ["FIT", "500 g", 3500.0], ["Lansy Shrimp Flake 150", "1 kg", 2200.0], ["MIC", "500 g", 8200.0], ["PL 150", "1 kg", 2750.0], ["PL 300", "1 kg", 2750.0], ["Pro 2", "500 g", 2200.0], ["Pro W", "500 g", 2800.0], ["RW 400", "1 kg", 2110.0], ["Sano 2/5", "1 kg", 2225.0], ["Sano 5/8", "1 kg", 1400.0], ["Squid", "1 kg", 546.0]], "Priyanka Enterprises": [["EZ Artemia 1", "1 kg", 4000.0], ["EZ Artemia 2", "1 kg", 3800.0], ["EZ Larva 1", "1 kg", 5000.0], ["EZ Larva 2", "1 kg", 5050.0], ["EZ Larva 3", "1 kg", 4250.0], ["Flake", "10 kg", 17000.0], ["Krill", "1 kg", 551.25], ["Larva z Plus 100-150", "1 Nos", 2400.0], ["MP3", "1 kg", 2650.0], ["MP4", "1 kg", 2650.0], ["Redimate", "15 kg", 45000.0], ["Rescue Probiotics", "500 g", 3125.0], ["Scallops", "1 kg", 1890.0], ["Skeletonema", "500 g", 17500.0], ["Summit Artemia", "425 g", 2913.75], ["Treflan", "100 ml", 1200.0], ["Z Plus 100 - 150", "1 kg", 2700.0], ["Z pro 150", "500 g", 1750.0], ["Z pro 250", "500 g", 1175.0], ["Z pro 350", "500 g", 1025.0]], "ABE / Aquabios Enterprises": [["Bectocell 10", "500g", 3920.0], ["Bectocell 100", "500g", 19500.0], ["Biogen", "500g", 2800.0], ["Boterasu", "1 kg", 5500.0], ["Decazyme", "500 g", 2500.0], ["Epicin D", "1 kg", 6000.0], ["Epicin Hatchery", "1 kg", 2000.0], ["Epilite Mysis", "1 litre", 3600.0], ["Epilite Zoea", "1 litre", 3700.0], ["Gasonex", "1 kg", 2619.0], ["MRM 500 - 800", "5 kg", 7125.0], ["OSI Spirulina", "500g", 2800.0], ["Pro Tab", "1 kg", 5000.0], ["Sya Aqua Mysis", "425 g", 3200.0], ["Sya Aqua Zoea", "425 g", 3300.0], ["Vibrio Shield Ultra", "500 g", 3750.0], ["Vitamin C", "1 kg", 1770.0], ["Vitaminium", "500 g", 2500.0], ["VT 600", "100 g", 1000.0], ["Wean 300 - 500", "5 kg", 4750.0], ["Wean 500 - 800", "5 kg", 4275.0], ["Zeigler Spirulina", "500g", 2600.0]], "Rhia Scientific Concerns": [["Calcium Hypochlorite 65%", "1 kg", 283.2], ["Calcium Oxide", "1 kg", 218.0], ["Calcon Carboxylic Acid", "1 g", 160.0], ["Chromogenic Agar", "500 g", 15576.0], ["Cupric Sulphate", "500 g", 925.0], ["Cyanacobalamine", "1 g", 2908.7], ["D biotin", "1 g", 998.28], ["Demineral Water", "1 litre", 407.0], ["DL Malic Acid", "500 g", 1374.7], ["EDTA - Commercial", "1 kg", 101.0], ["EDTA - LR", "1 kg", 814.2], ["Ethanol", "500 Ml", 879.1], ["Ferric Chloride", "500 g", 429.5], ["Formalin - LR", "5 litre", 1633.12], ["Formalin Commercial", "1 litre", 79.0], ["Hydrochloric Acid", "1 litre", 15.3], ["Hypochlorine", "1 litre", 25.96], ["Iodophpur", "1 litre", 704.46], ["Lactophenol Cotton Blue solutions", "1 Nos", 430.0], ["Malachite Green Dye", "1 Nos", 212.0], ["Manganese Chloride", "500 g", 1046.6], ["Methyl Orange", "125 ml", 379.96], ["O-Tolidine", "500 ml", 418.9], ["Peptone Yeast Glucose Agar-500g", "1 Nos", 6658.0], ["Phenol", "500 g", 1330.0], ["Phenolphthalein", "125 ml", 324.5], ["Potassium hydroxide pellets", "1 kg", 204.0], ["Potassium Permanganate", "1 kg", 575.84], ["Sabouraud dextrose agar", "1 Nos", 6402.0], ["Soap Oil", "1 litre", 50.74], ["Sodium Bicarbonate - Commercial", "1 kg", 91.0], ["Sodium Bicarbonate - LR", "1 kg", 849.6], ["Sodium Chloride", "500 g", 816.56], ["Sodium dihydrogen ortho phosphate", "500 g", 1115.1], ["Sodium Hypochlorite", "1 litre", 1351.0], ["Sodium Molibrate", "100 g", 430.0], ["Sodium Nitrate", "1 kg", 1746.4], ["Sodium Silicate", "1 kg", 759.92], ["Sodium Succinate", "100 g", 418.9], ["Sulphuric acid", "500 ml", 300.0], ["TCBS Agar", "500 g", 6949.02], ["Thiamine Hydrochloride", "25 g", 998.28], ["Trizol", "1 Nos", 2537.0]], "Arunachala Enterprises": [["Red pepper Enrichment", "1 litre", 4463.0], ["Royal Cavier 100-200", "1 kg", 6723.6], ["Royal Cavier 5-50", "400 g", 3320.0], ["Royal Cavier 50-100", "400 g", 3007.0], ["Royal pepper Protein", "1 litre", 3434.0]], "R L Aqua": [["Nannochloropsis Paste", "500 Litre", 2200.0], ["Shrimp Larval Feed Mysis", "500 g", 3100.0], ["Shrimp Larval Feed PL 150", "5 Kg", 10500.0], ["Shrimp Larval Feed PL 300", "5 Kg", 10500.0], ["Shrimp Larval Feed Zoea", "500 g", 3100.0]], "Gowri Biologicals": [["Elevia 3", "1 kg", 2350.0], ["Elevia 4", "1 kg", 1500.0]], "Novakem Bioscience": [["Lorica 1", "1 kg", 245.0], ["Lorica 2", "1 kg", 240.0]], "Marine Leader India": [["Cholestrol", "500 g", 1250.0], ["Choline Chloride", "500 g", 1250.0], ["Hydromac", "1 kg", 3500.0], ["Novobiotics", "500 ml", 4500.0], ["Spermax", "500 g", 5625.0], ["Vitamin C", "1 kg", 708.0], ["Yeast", "1 kg", 675.0]], "Arudra Bio Tech": [["Dailymin", "1 kg", 1750.0], ["Origin 300", "1 kg", 2950.0], ["Rubber Band", "1 kg", 399.0]] }, "MKM-OS": { "Southern India": [["Frozen Squid", "1 kg", 682.0], ["Krill", "1 kg", 577.5], ["Vitamin C", "1 kg", 1770.0]], "Amiti Bluetech Solutions": [["Polychaetes", "1 kg", 6000.0]], "Gayathri Bio Polytech Farm": [["Live Cultured Worms", "1 kg", 3000.0]], "Aqua World": [["Astaxanthine", "500g", 5900.0], ["Bectodine", "1 litre", 275.0], ["Cholestrol", "1 kg", 3000.0], ["Choline Chloride", "1 kg", 3250.0], ["Cod liver oil", "500 ml", 700.0], ["ET 600", "100 g", 2200.0], ["L Taurine", "1 kg", 3600.0], ["Mineral Mix", "1 kg", 1000.0], ["Paprika Powder", "454 g", 700.0], ["Protein Gel", "500 ml", 500.0], ["Soyalechithin", "500 ml", 500.0], ["Yeast", "1 kg", 600.0]], "RRR Aqua Needs": [["Sea Fresh", "10 kg", 3398.0], ["Uniclear", "20 liter", 3996.0]], "Laashi Exports Limited": [["Mussels", "1 kg", 1335.0], ["Pro 2", "500 g", 2200.0], ["Pro W", "500 g", 2800.0], ["Squid", "1 kg", 546.0]], "Priyanka Enterprises": [["Redimate", "15 kg", 45000.0], ["Scallops", "1 kg", 1890.0], ["Treflan", "100 ml", 1067.79]], "Rhia Scientific Concerns": [["Alam Powder", "1 kg", NaN], ["Ammonium Sulphate", "500 g", 571.0], ["Bleaching Powder", "1 kg", 36.8], ["Calcium Oxide", "1 kg", 218.0], ["Demineral Water", "1 litre", 407.0], ["Detergent Powder", "1 kg", 88.5], ["Dettol", "1 litre", 2519.0], ["EDTA - Commercial", "1 kg", 101.0], ["EDTA - LR", "1 kg", 814.2], ["Ethanol", "500 Ml", 879.1], ["Formalin - LR", "1 litre", 1633.12], ["Formalin -Commercial", "1 litre", 79.0], ["Hydrochloric Acid", "1 litre", 15.3], ["Hypochlorine", "1 litre", 25.96], ["Iodophpur", "1 litre", 704.46], ["O Tolidine", "500 ml", 418.9], ["Potassium Permanganate", "1 kg", 575.84], ["Soap Oil", "1 litre", 50.74], ["Sodium Bicarbonate - Commercial", "1 kg", 91.0], ["Sodium Bicarbonate - LR", "1 kg", 849.6], ["Sodium hydroxide pellets", "1 kg", 436.6], ["Vitamin C Commercial", "1 kg", NaN]], "Neeva Aero Solutions": [["Packing Cover", "Sac", 10500.0]], "K K Nag Private Limited": [["Thermocol", "Nos", 170.0]], "Arudra Bio Tech": [["Rubber Band", "1 kg", 399.0]] }, "NLR-OS": { "Southern India": [["Frozen Squid", "1 kg", 682.0], ["Krill", "1 kg", 577.5], ["Vitamin C", "1 kg", 1770.0]], "Amiti Bluetech Solutions": [["Polychaetes", "1 kg", 6000.0]], "Aqua World": [["Astaxanthine", "500g", 5900.0], ["Bectodine", "1 litre", 275.0], ["Cholestrol", "1 kg", 3000.0], ["Choline Chloride", "1 kg", 3250.0], ["Cod liver oil", "500 ml", 700.0], ["ET 600", "100 g", 2200.0], ["L Taurine", "1 kg", 3600.0], ["Mineral Mix", "1 kg", 1000.0], ["Paprika Powder", "454 g", 700.0], ["Protein Gel", "500 ml", 500.0], ["Soyalechithin", "500 ml", 500.0], ["Yeast", "1 kg", 600.0]], "Laashi Exports Limited": [["Mussels", "1 kg", 1335.0], ["Pro W", "500 g", 2800.0], ["Squid", "1 kg", 546.0]], "Priyanka Enterprises": [["Redimate", "15 kg", 45000.0], ["Scallops", "1 kg", 1890.0], ["Treflan", "100 ml", 1067.79]], "New Himalaya & Co": [["Ammonium Sulphate", "500 g", 354.0], ["Calcium Oxide", "1 kg", 212.4], ["Choline Chloride", "1 kg", 2832.0], ["Demineral Water", "1 litre", 82.6], ["EDTA - LR", "1 kg", 708.0], ["Ethanol", "500 Ml", 770.0], ["Formalin - LR", "1 litre", 200.6], ["Iodophpur", "1 litre", 566.4], ["O Tolidine", "500 ml", 472.0], ["Potassium Permanganate", "1 kg", 570.0], ["Sodium Bicarbonate - LR", "1 kg", 749.0], ["Sodium hydroxide pellets", "1 kg", 212.4], ["Sodium Thiosulphate", "1 kg", 236.0]], "Sri Balaji Chemicals": [["Bleaching Powder", "1 kg", 42.0], ["Dettol", "1 litre", 409.6], ["EDTA Commercial", "1 kg", 80.0], ["Formalin Commercial", "1 litre", 35.0], ["Hydrochloric Acid Commercial", "1 litre", 9.0], ["Hypochlorine Commercial", "1 litre", 15.0], ["Potassium Permanganate", "1 kg", 260.0], ["Seafresh", "1 kg", 227.0], ["Soap Oil", "1 litre", 47.2], ["Sodium Bicarbonate Commercial", "1 kg", 50.0], ["Surf", "1 kg", 60.0], ["Uniclear", "1 litre", 162.5]], "Neeva Aero Solutions": [["Packing Cover", "Sac", 10500.0]], "Shree Kanagadhurga Enterprises": [["Rubber Band", "1 kg", 399.0]] }, "KKD-OS": { "Southern India": [["Frozen Squid", "1 kg", 682.0], ["Krill", "1 kg", 577.5], ["Vitamin C", "1 kg", 1770.0]], "Amiti Bluetech Solutions": [["Polychaetes", "1 kg", 6000.0]], "Aqua Marine": [["Astaxanthine", "500g", 5900.0], ["Bectodine", "1 litre", 275.0], ["Cholestrol", "1 kg", 3000.0], ["Choline Chloride", "1 kg", 3250.0], ["Cod liver oil", "500 ml", 700.0], ["ET 600", "100 g", 2200.0], ["L Taurine", "1 kg", 3600.0], ["Mineral Mix", "1 kg", 1000.0], ["Paprika Powder", "454 g", 700.0], ["Protein Gel", "500 ml", 500.0], ["Soyalechithin", "500 ml", 500.0], ["Yeast", "1 kg", 600.0]], "Laashi Exports Limited": [["Mussels", "1 kg", 1335.0], ["Pro W", "500 g", 2800.0], ["Squid", "1 kg", 546.0]], "Priyanka Enterprises": [["Redimate", "15 kg", 45000.0], ["Scallops", "1 kg", 1890.0], ["Treflan", "100 ml", 1067.79]], "Associated Chemicals": [["Ammonium Sulphate", "500 g", 350.0], ["Bleaching Powder", "1 kg", 30.0], ["Calcium Oxide", "1 kg", 212.4], ["Choline Chloride", "1 kg", 2312.8], ["Demineral Water", "1 litre", 82.6], ["Dettol", "1 litre", 649.0], ["EDTA - LR", "1 kg", 640.0], ["EDTA Commercial", "1 kg", 280.0], ["Ethanol", "500 Ml", 413.0], ["Formalin - LR", "1 litre", 141.6], ["Formalin Commercial", "1 litre", 60.0], ["Hydrochloric Acid Commercial", "1 litre", 35.4], ["Hypochlorine Commercial", "1 litre", 35.4], ["Iodophpur", "1 litre", 472.0], ["O Tolidine", "500 ml", 360.0], ["Potassium Permanganate", "1 kg", 531.0], ["Seafresh", "10 kg", 3186.0], ["Soap Powder", "1 kg", 94.4], ["Sodium Bicarbonate - LR", "1 kg", 150.0], ["Sodium Bicarbonate Commercial", "1 kg", 64.9], ["Surf", "1 kg", 100.0], ["Uniclear", "20 litre", 3800.0]], "Rama Prasad Medicals": [["Povidone Iodine", "1 litre", 162.25]], "Venkateswara Lovaprasad Exports": [["Thermocol Box", "Nos", 171.0]], "Neeva Aero Solutions": [["Packing Cover", "Sac", 10500.0]], "Sambav Enterprises": [["Rubber Band", "1 kg", 399.0]] } };
+        const PR = {"Unibio":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0],["Am Garcin","1 kg",1500.0]],"I & V Bio India Pvt Ltd":[["Artemia","1 kg",2300.0]],"Laashi Exports Limited":[["Squid","1 kg",546.0],["1 Car","500 g",3430.0],["2 CD","500 g",3430.0],["3 CD","500 g",3260.0],["CID","500 g",2400.0],["FIT","500 g",3500.0],["Lansy Shrimp Flake 150","1 kg",2200.0],["PL 150","1 kg",2750.0],["PL 300","1 kg",2750.0],["Pro 2","500 g",2200.0],["Pro Tab","500 g",2385.0],["Pro W","500 g",2800.0],["RW 400","1 kg",2110.0],["Sano 2/5","1 kg",2225.0],["Sano 5/8","1 kg",1400.0],["MIC","500 g",8200.0]],"Priyanka Enterprises":[["Krill","1 kg",551.25],["Scallops","1 kg",1890.0],["Summit Artemia","425 g",2913.75],["EZ Artemia 1","1 kg",4000.0],["EZ Artemia 2","1 kg",3800.0],["EZ Larva 1","1 kg",5250.0],["EZ Larva 2","1 kg",5050.0],["EZ Larva 3","1 kg",4250.0],["Flake","10 kg",17000.0],["Larva z Plus 100-150","1 Nos",2400.0],["MP3","1 kg",2650.0],["MP4","1 kg",2650.0],["Z pro 150","500 g",1750.0],["Z pro 250","500 g",1175.0],["Z pro 350","500 g",1025.0],["Rescue Probiotics","500 g",3125.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1200.0]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"ABE / Aquabios Enterprises":[["Epilite Mysis","1 litre",3600.0],["Epilite Zoea","1 litre",3700.0],["OSI Spirulina","500g",2800.0],["Pro Tab","1 kg",5000.0],["Sya Aqua Mysis","425 g",3200.0],["Sya Aqua Zoea","425 g",3300.0],["Zeigler Spirulina","500g",2600.0],["Bectocell 10","500g",3920.0],["Biogen","500g",2800.0],["Decazyme","500 g",2500.0],["VT 600","100 g",1000.0],["Vitamin C","1 kg",1770.0],["Vitaminium","500 g",2500.0]],"Marine Leader India":[["Novobiotics","500 ml",4500.0],["Choline Chloride","500 g",1250.0],["Vitamin C","1 kg",708.0]],"Aqua World":[["Astaxanthine","500 g",5900.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Treflan","100 ml",500.0],["Refractometer","Nos",2500.0]],"Arunachala Enterprises":[["Red pepper Enrichment","1 litre",4463.0],["Royal Cavier 100-200","1 kg",6723.6],["Royal Cavier 5-50","400 g",3320.0],["Royal Cavier 50-100","400 g",3007.0],["Royal pepper Protein","1 litre",3434.0]],"Rhia Scientific Concerns":[["Cyanacobalamine","1 g",2908.7],["D biotin","1 g",998.28],["Thiamine Hydrochloride","25 g",998.28],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Calcium Hypochlorite 65%","1 kg",283.2],["Calcium Oxide","1 kg",218.0],["Calcon Carboxylic Acid","1 g",160.0],["Chromogenic Agar","500 g",15576.0],["Cupric Sulphate","500 g",925.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Ferric Chloride","500 g",429.5],["Formalin - LR","5 litre",1633.12],["Iodophpur","1 litre",704.46],["Lactophenol Cotton Blue solutions","1 Nos",430.0],["Malachite Green Dye","1 Nos",212.0],["Manganese Chloride","500 g",1046.6],["Methyl Orange","125 ml",379.96],["O-Tolidine","500 ml",418.9],["Peptone Yeast Glucose Agar-500g","1 Nos",6658.0],["Phenol","500 g",1330.0],["Phenolphthalein","125 ml",324.5],["Potassium Permanganate","1 kg",575.84],["Potassium hydroxide pellets","1 kg",2254.0],["Sabouraud dextrose agar","1 Nos",6402.0],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium Hypochlorite","1 litre",1351.0],["Sodium Nitrate","1 kg",1746.4],["Sodium Silicate","1 kg",759.92],["Sodium dihydrogen ortho phosphate","500 g",1115.1],["Sulphuric acid","500 ml",300.0],["TCBS Agar","500 g",6949.02],["Trizol","1 Nos",2537.0]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]]},"Unit 2":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"I & V Bio India Pvt Ltd":[["Artemia","1 kg",2300.0]],"Laashi Exports Limited":[["Separt Artemia","1 kg",2725.0],["Squid","1 kg",546.0],["1 Car","500 g",3430.0],["2 CD","500 g",3430.0],["3 CD","500 g",3260.0],["CID","500 g",2400.0],["FIT","500 g",3500.0],["Lansy Shrimp Flake 150","1 kg",2200.0],["PL 150","1 kg",2750.0],["PL 300","1 kg",2750.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0],["RW 400","1 kg",2110.0],["Sano 2/5","1 kg",2225.0],["Sano 5/8","1 kg",1400.0],["MIC","500 g",8200.0]],"Priyanka Enterprises":[["Krill","1 kg",551.25],["Scallops","1 kg",1890.0],["Skeletonema","500 g",17500.0],["Summit Artemia","425 g",2913.75],["EZ Artemia 1","1 kg",4000.0],["EZ Artemia 2","1 kg",3800.0],["EZ Larva 1","1 kg",5000.0],["EZ Larva 2","1 kg",5050.0],["EZ Larva 3","1 kg",4250.0],["Flake","10 kg",17000.0],["Larva z Plus 100-150","1 Nos",2400.0],["Larva z Plus <100","1 kg",3025.0],["Larva z Plus <50","1 kg",3125.0],["MP3","1 kg",2650.0],["MP4","1 kg",2650.0],["Z Plus 100 - 150","1 kg",2700.0],["Z pro 150","500 g",1750.0],["Z pro 250","500 g",1175.0],["Z pro 350","500 g",1025.0],["Rescue Probiotics","500 g",3125.0],["Redimate","15 kg",45000.0],["Trace Minerals","1 kg",1000.0],["Treflan","100 ml",1200.0],["Soft Acid","1 kg",1000.0]],"R L Aqua":[["Nannochloropsis Paste","500 Litre",2200.0],["Shrimp Larval Feed Mysis","500 g",3100.0],["Shrimp Larval Feed PL 150","5 Kg",10500.0],["Shrimp Larval Feed PL 300","5 Kg",10500.0],["Shrimp Larval Feed Zoea","500 g",3100.0]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"ABE / Aquabios Enterprises":[["Epilite Mysis","1 litre",3600.0],["Epilite Zoea","1 litre",3700.0],["MRM 500 - 800","5 kg",7125.0],["OSI Spirulina","500g",2800.0],["Pro Tab","1 kg",5000.0],["Sya Aqua Mysis","425 g",3200.0],["Sya Aqua Zoea","425 g",3300.0],["Wean 300 - 500","5 kg",4750.0],["Wean 500 - 800","5 kg",4275.0],["Zeigler Spirulina","500g",2600.0],["Bectocell 10","500g",3920.0],["Bectocell 100","500g",19500.0],["Biogen","500g",2800.0],["Boterasu","1 kg",5500.0],["Decazyme","500 g",2500.0],["Epicin D","1 kg",6000.0],["Epicin Hatchery","1 kg",2000.0],["Gasonex","1 kg",2619.0],["Vibrio Shield Ultra","500 g",3750.0],["VT 600","100 g",1000.0],["Vitamin C","1 kg",1770.0],["Vitaminium","500 g",2500.0]],"Arudra Bio Tech":[["Origin 300","1 kg",1500.0],["Dailymin","1 kg",1750.0],["Rubber Band","1 kg",399.0]],"Gowri Biologicals":[["Elevia 3","1 kg",2350.0],["Elevia 4","1 kg",1500.0]],"Novakem Bioscience":[["Lorica 1","1 kg",245.0],["Lorica 2","1 kg",240.0]],"APM Traders":[["Bacimor","1 kg",4750.0],["Prominovit","1 kg",1500.0],["Salmin Hatchery","1 kg",2070.0],["Seed one Hatchery","1 kg",5700.0],["V Phages","100 ml",3400.0],["Y-Organ","1 kg",1700.0]],"Marine Leader India":[["Hydromac","1 kg",3500.0],["Novobiotics","500 ml",4500.0],["Spermax","500 g",5625.0],["Cholestrol","500 g",1250.0],["Choline Chloride","500 g",1250.0],["Vitamin C","1 kg",708.0],["Yeast","1 kg",675.0]],"Aqua World":[["Astaxanthine","500 g",5900.0],["Cod Liver oil","1 litre",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Vitamax","1 kg",4200.0],["Vitamin A","500 g",3400.0],["Bectodine","1 litre",275.0],["Treflan","100 ml",500.0],["Yeast","500 g",4200.0],["Refractometer","Nos",2500.0]],"Arunachala Enterprises":[["Red pepper Enrichment","1 litre",4463.0],["Royal Cavier 100-200","1 kg",6723.6],["Royal Cavier 5-50","400 g",3320.0],["Royal Cavier 50-100","400 g",3007.0],["Royal pepper Protein","1 litre",3434.0]],"Rhia Scientific Concerns":[["Cyanacobalamine","1 g",2908.7],["D biotin","1 g",998.28],["Thiamine Hydrochloride","25 g",998.28],["Bleaching Powder","1 Kg",36.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Calcium Hypochlorite 65%","1 kg",283.2],["Calcium Oxide","1 kg",218.0],["Calcon Carboxylic Acid","1 g",160.0],["Chromogenic Agar","500 g",15576.0],["Cupric Sulphate","500 g",925.0],["DL Malic Acid","500 g",1374.7],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Ferric Chloride","500 g",429.5],["Formalin - LR","5 litre",1633.12],["Formalin Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["Lactophenol Cotton Blue solutions","1 Nos",430.0],["Malachite Green Dye","1 Nos",212.0],["Manganese Chloride","500 g",1046.6],["Methyl Orange","125 ml",379.96],["O-Tolidine","500 ml",418.9],["Peptone Yeast Glucose Agar-500g","1 Nos",6658.0],["Phenol","500 g",1330.0],["Phenolphthalein","125 ml",324.5],["Potassium Permanganate","1 kg",575.84],["Potassium hydroxide pellets","1 kg",204.0],["Sabouraud dextrose agar","1 Nos",6402.0],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium Chloride","500 g",816.56],["Sodium Hypochlorite","1 litre",1351.0],["Sodium Molibrate","100 g",430.0],["Sodium Nitrate","1 kg",1746.4],["Sodium Silicate","1 kg",759.92],["Sodium Succinate","100 g",418.9],["Sodium dihydrogen ortho phosphate","500 g",1115.1],["Sulphuric acid","500 ml",300.0],["TCBS Agar","500 g",6949.02],["Trizol","1 Nos",2537.0]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0],["Calcium Chloride","5 kg",1073.0],["Magnesium Chloride","5 kg",1073.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]]},"Royal":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",0.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Rhia Scientific Concerns":[["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","1 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O-Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover Printed","Sac",10500.0]]},"Golden":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",0.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Rhia Scientific Concerns":[["Alam Powder","1 kg",0.0],["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","1 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O-Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]]},"BMR MKM":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Gayathri Bio Polytech Farm":[["Live Cultured Worms","1 kg",3000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Rhia Scientific Concerns":[["Alam Powder","1 kg",0.0],["Vitamin C Commercial","1 kg",0.0],["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","5 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]]},"MAS NLR":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Kings International":[["Worms","1 kg",3300.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"New Himalaya & Co":[["Choline Chloride","1 kg",2832.0],["Ammonium Sulphate","500 g",354.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",708.0],["Ethanol","500 Ml",770.0],["Formalin - LR","1 litre",200.6],["Iodophpur","1 litre",566.4],["O Tolidine","500 ml",472.0],["Potassium Permanganate","1 kg",570.0],["Sodium Bicarbonate - LR","1 kg",749.0],["Sodium Thiosulphate","1 kg",236.0],["Sodium hydroxide pellets","1 kg",212.4]],"Sri Balaji Chemicals":[["Bleaching Powder","1 kg",42.0],["Dettol","1 litre",409.6],["Hydrochloric Acid Commercial","1 litre",9.0],["Hypochlorine Commercial","1 litre",15.0],["Seafresh","1 kg",227.0],["Soap Oil","1 litre",47.2],["Surf","1 kg",60.0],["Uniclear","1 litre",162.5],["EDTA Commercial","1 kg",80.0],["Formalin Commercial","1 litre",35.0],["Potassium Permanganate","1 kg",260.0],["Sodium Bicarbonate Commercial","1 kg",50.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Shree Kanagadhurga Enterprises":[["Rubber Band","1 kg",399.0]]},"BMR NLR":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Kings International":[["Worms","1 kg",3300.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"New Himalaya & Co":[["Choline Chloride","1 kg",2832.0],["Ammonium Sulphate","500 g",354.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",708.0],["Ethanol","500 Ml",770.0],["Formalin - LR","1 litre",200.6],["Iodophpur","1 litre",566.4],["O Tolidine","500 ml",472.0],["Potassium Permanganate","1 kg",570.0],["Sodium Bicarbonate - LR","1 kg",749.0],["Sodium Thiosulphate","1 kg",236.0],["Sodium hydroxide pellets","1 kg",212.4]],"Sri Balaji Chemicals":[["Bleaching Powder","1 kg",42.0],["Dettol","1 litre",409.6],["Hydrochloric Acid Commercial","1 litre",9.0],["Hypochlorine Commercial","1 litre",15.0],["Seafresh","1 kg",227.0],["Soap Oil","1 litre",47.2],["Surf","1 kg",60.0],["Uniclear","1 litre",162.5],["EDTA Commercial","1 kg",80.0],["Formalin Commercial","1 litre",35.0],["Potassium Permanganate","1 kg",260.0],["Sodium Bicarbonate Commercial","1 kg",50.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Shree Kanagadhurga Enterprises":[["Rubber Band","1 kg",399.0]]},"Vaishaki":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua Marine":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Associated Chemicals":[["Choline Chloride","1 kg",2312.8],["Bleaching Powder","1 kg",30.0],["Dettol","1 litre",649.0],["Hydrochloric Acid Commercial","1 litre",35.4],["Hypochlorine Commercial","1 litre",35.4],["Seafresh","10 kg",3186.0],["Soap Powder","1 kg",94.4],["Surf","1 kg",100.0],["Uniclear","20 litre",3800.0],["Ammonium Sulphate","500 g",350.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",640.0],["EDTA Commercial","1 kg",280.0],["Ethanol","500 Ml",413.0],["Formalin - LR","1 litre",141.6],["Formalin Commercial","1 litre",60.0],["Iodophpur","1 litre",472.0],["O Tolidine","500 ml",360.0],["Potassium Permanganate","1 kg",531.0],["Sodium Bicarbonate - LR","1 kg",150.0],["Sodium Bicarbonate Commercial","1 kg",64.9]],"Rama Prasad Medicals":[["Povidone Iodine","1 litre",162.25]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Sambav Enterprises":[["Rubber Band","1 kg",399.0]],"Venkateswara Lovaprasad Exports":[["Thermocol Box","Nos",171.0]]},"Sapthagiri":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua Marine":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Associated Chemicals":[["Choline Chloride","1 kg",2312.8],["Bleaching Powder","1 kg",100.0],["Dettol","1 litre",649.0],["Hydrochloric Acid Commercial","1 litre",35.4],["Hypochlorine Commercial","1 litre",35.4],["Seafresh","10 kg",3186.0],["Soap Powder","1 kg",94.4],["Surf","1 kg",30.0],["Uniclear","20 litre",3800.0],["Ammonium Sulphate","500 g",350.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",640.0],["EDTA Commercial","1 kg",280.0],["Ethanol","500 Ml",413.0],["Formalin - LR","1 litre",141.6],["Formalin Commercial","1 litre",60.0],["Iodophpur","1 litre",472.0],["O Tolidine","500 ml",360.0],["Potassium Permanganate","1 kg",531.0],["Sodium Bicarbonate - LR","1 kg",150.0],["Sodium Bicarbonate Commercial","1 kg",64.9],["Sodium Hydroxide pellet","1 kg",360.0]],"Rama Prasad Medicals":[["Povidone Iodine","1 litre",162.25]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Sambav Enterprises":[["Rubber Band","1 kg",399.0]],"Venkateswara Lovaprasad Exports":[["Thermocol Box","Nos",171.0]]},"MKM-OS":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Gayathri Bio Polytech Farm":[["Live Cultured Worms","1 kg",3000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Rhia Scientific Concerns":[["Alam Powder","1 kg",0.0],["Vitamin C Commercial","1 kg",0.0],["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","5 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]]},"NLR-OS":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Kings International":[["Worms","1 kg",3300.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"New Himalaya & Co":[["Choline Chloride","1 kg",2832.0],["Ammonium Sulphate","500 g",354.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",708.0],["Ethanol","500 Ml",770.0],["Formalin - LR","1 litre",200.6],["Iodophpur","1 litre",566.4],["O Tolidine","500 ml",472.0],["Potassium Permanganate","1 kg",570.0],["Sodium Bicarbonate - LR","1 kg",749.0],["Sodium Thiosulphate","1 kg",236.0],["Sodium hydroxide pellets","1 kg",212.4]],"Sri Balaji Chemicals":[["Bleaching Powder","1 kg",42.0],["Dettol","1 litre",409.6],["Hydrochloric Acid Commercial","1 litre",9.0],["Hypochlorine Commercial","1 litre",15.0],["Seafresh","1 kg",227.0],["Soap Oil","1 litre",47.2],["Surf","1 kg",60.0],["Uniclear","1 litre",162.5],["EDTA Commercial","1 kg",80.0],["Formalin Commercial","1 litre",35.0],["Potassium Permanganate","1 kg",260.0],["Sodium Bicarbonate Commercial","1 kg",50.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Shree Kanagadhurga Enterprises":[["Rubber Band","1 kg",399.0]]},"KKD-OS":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua Marine":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Associated Chemicals":[["Choline Chloride","1 kg",2312.8],["Bleaching Powder","1 kg",30.0],["Dettol","1 litre",649.0],["Hydrochloric Acid Commercial","1 litre",35.4],["Hypochlorine Commercial","1 litre",35.4],["Seafresh","10 kg",3186.0],["Soap Powder","1 kg",94.4],["Surf","1 kg",100.0],["Uniclear","20 litre",3800.0],["Ammonium Sulphate","500 g",350.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",640.0],["EDTA Commercial","1 kg",280.0],["Ethanol","500 Ml",413.0],["Formalin - LR","1 litre",141.6],["Formalin Commercial","1 litre",60.0],["Iodophpur","1 litre",472.0],["O Tolidine","500 ml",360.0],["Potassium Permanganate","1 kg",531.0],["Sodium Bicarbonate - LR","1 kg",150.0],["Sodium Bicarbonate Commercial","1 kg",64.9]],"Rama Prasad Medicals":[["Povidone Iodine","1 litre",162.25]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Sambav Enterprises":[["Rubber Band","1 kg",399.0]],"Venkateswara Lovaprasad Exports":[["Thermocol Box","Nos",171.0]]}};
         const SEEDI = [["Alum Powder Commercial", 50, "Kg"], ["Hypo Chlorine - Commercial", 100, "Litre"], ["Bleaching Powder", 25, "Kg"], ["Formaldehyde (Commercial)", 30, "Litre"], ["Hydrocloric Acid- Commercial", 100, "Litre"], ["Iodophour", 10, "Litre"], ["Surf", 25, "Kg"], ["Sponge packets", 5, "Nos"]].map(a => ({ dept: "WATER SECTION", item: a[0], qty: a[1], unit: a[2], rate: 1 }));
         const seed = () => ({
             mv: [{ id: "MV1", type: "ISSUE", date: "2026-11-15", site: "Unibio (India) Hatcheries Pvt Ltd", item: "Surf", unit: "Kg", qty: -5, rate: 0, dept: "WATER SECTION", by: "Demo", note: "" }, { id: "MV2", type: "ISSUE", date: "2026-11-16", site: "Unibio (India) Hatcheries Pvt Ltd", item: "Bleaching Powder", unit: "Kg", qty: -3, rate: 0, dept: "WATER SECTION", by: "Demo", note: "" }], min: {}, lock: {}, cat: {}, vendors: [
@@ -1027,50 +1275,260 @@
             pos: [{ id: "1633", date: "2026-11-13", site: "Unibio (India) Hatcheries Pvt Ltd", vendor: "Sri Balaji Chemicals", ship: "MAS Aqua Techniks - Nellore", status: "Approved", rev: 0, items: SEEDI },
             { id: "1635", date: "2026-11-16", site: "Unibio (India) Hatcheries Pvt Ltd", vendor: "Priyanka Enterprises", ship: "Unibio (India) Hatcheries Pvt Ltd", status: "Pending", rev: 0, items: [{ dept: "WATER SECTION", item: "Plain Packing Cover", qty: 12, unit: "Nos", rate: 100 }] }],
             grns: [{ id: "GRN-1633", po: "1633", date: "2026-11-14", by: "", items: SEEDI.map(i => ({ item: i.item, poq: i.qty, rec: i.qty, acc: i.qty, reason: "Delivered" })) }],
-            bills: [{ inv: "INV-9974", date: "2026-11-14", vendor: "Sri Balaji Chemicals", po: "1633", grn: "GRN-1633", by: "", tally: "TALLY-2026-013" }]
+            bills: [{ inv: "INV-9974", date: "2026-11-14", vendor: "Sri Balaji Chemicals", po: "1633", grn: "GRN-1633", by: "" }]
         });
-        let S; try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) { } if (!S || !S.pos) S = seed(); if (!S.pr) S.pr = JSON.parse(JSON.stringify(PR)); if (!S.mv) S.mv = []; if (!S.min) S.min = {}; if (!S.lock) S.lock = {}; if (!S.cat) S.cat = {};
+        let S; try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) { } if (!S || !S.pos) S = seed(); if (!S.pr) S.pr = JSON.parse(JSON.stringify(PR)); const EMBEDDED_SITE_ADDRESSES = {"Unibio (India) Hatcheries Pvt Ltd":"Mugaiyur Village, Cheyyur Taluk, Chengalpattu Dt Tamil Nadu-603305.","Ravi Hatcheries":"Ekkiyarkuppam, Marakkanam,Villupuram Dt, Tamil Nadu -604303.","BMR Shrimp Hatcheries.":"Theerthavi Beach, Marakkanam, Villupuram Dt, Tamil Nadu – 604 303.","Golden Marine Harvest – Unit 6":"Chettinagar Village, Marakkanam Taluk, Villupuram Dt Tamil Nadu-604303.","Royal Hatchery":"Chettinagar, Marakkanam, Tindivanam (taluk),  Villupuram (district)-604 303.","MAS Aqua Techniks":"Venkannapalem Village, TP Gudur Mandal, Nellore Dt,Andhra Pradesh-524002.","BMR Exports":"Beach road, Ramathirtham, Nellore, Andhra Pradesh – 524 318.","Vaisakhi Bio Resources Pvt Ltd.":"Boyapalem Village,Near Mukkam, Vizhzanagaram Dist., Bhogapuram Mandalam, Andhra Pradesh-535216.","Sapthagiri Hatchery":"Danavaipeta, Thondangi Mandal. Kakinada District, Andhra Pradesh-533408."}; if (!S.siteAddresses) S.siteAddresses = {}; Object.keys(EMBEDDED_SITE_ADDRESSES).forEach(name => { if (!S.siteAddresses[name]) S.siteAddresses[name] = EMBEDDED_SITE_ADDRESSES[name]; }); if (!S.mv) S.mv = []; if (!S.min) S.min = {}; if (!S.lock) S.lock = {}; if (!S.cat) S.cat = {}; if (!S.siteAddresses) S.siteAddresses = {}; if (!Array.isArray(S.customSites)) S.customSites = [];
         const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } };
-        let cur = "dash", sel = null, D = null, V = null, G = null, mon = null;
-        const pos = () => S.pos, po = id => S.pos.find(p => p.id === id), grn = id => S.grns.find(g => g.id === id), total = p => p.items.reduce((a, i) => a + i.qty * i.rate, 0);
+        let cur = "dash", sel = null, D = null, V = null, G = null, mon = null, returnTo = null;
+        const pos = () => S.pos, po = id => S.pos.find(p => p.id === id), grn = id => S.grns.find(g => g.id === id);
+        const lineSubtotal = i => Number(i.qty || 0) * Number(i.rate || 0);
+        const gstAmount = i => lineSubtotal(i) * Number(i.gst || 0) / 100;
+        const lineTotal = i => lineSubtotal(i) + gstAmount(i);
+        const subtotal = p => p.items.reduce((a, i) => a + lineSubtotal(i), 0);
+        const gstTotal = p => p.items.reduce((a, i) => a + gstAmount(i), 0);
+        const total = p => subtotal(p) + gstTotal(p);
         const poGrn = id => S.grns.find(g => g.po === id), poBill = id => S.bills.find(b => b.po === id);
         const pill = s => `<span class="pill ${s === "Approved" ? "ok" : s === "Rejected" ? "bad" : "warn"}">${esc(s)}</span>`;
         function toast(t) { const e = document.getElementById("toast"); e.textContent = t; e.style.display = "block"; setTimeout(() => e.style.display = "none", 2200) }
         const f = (l, i) => `<label class="f"><span>${l}</span>${i}</label>`;
         const inp = (v, ex = "") => `<input value="${esc(v)}" ${ex}>`;
         const pending = () => S.pos.filter(p => p.status === "Pending").length + S.vendors.filter(v => !v.ok && !v.rej).length;
-        const NAV = [["dash", "Dashboard"], ["po", "Purchase Order (PO)"], ["grn", "Goods Receipt (GRN)"], ["grnl", "All GRNs"], ["bill", "Bill Entry"], ["status", "View PO Status"], ["recon", "Reconciliation"], ["stock", "Stock Register"], ["inout", "IN / OUT View"], ["sentry", "IN / OUT Entry"], ["mend", "Month-End Report"], ["pm", "Product Master"], ["vendors", "Vendor List"], ["appr", "Approvals Pending"]];
-        function go(v, s) { cur = v; sel = s || null; q = ""; stf = ""; if (v === "poe" && !s) D = blankPO(); if (v === "vendors") V = null; if (v === "grn") G = null; render() }
+        const NAV = [
+            { k: "dash", l: "Dashboard" },
+            { k: "po", l: "PO" },
+            { k: "appr", l: "Approval" },
+            { k: "status", l: "View PO Status" },
+            { k: "grnbill", l: "GRN & Bill Entry" },
+            { k: "grnl", l: "All GRN" },
+            { section: "Inventory" },
+            { k: "sin", l: "In", sub: true },
+            { k: "sout", l: "Out", sub: true },
+            { k: "inout", l: "In & Out View", sub: true },
+            { k: "reports", l: "Reports (Daily & Monthly)", sub: true },
+            { k: "pm", l: "Product Master" },
+            { k: "vendors", l: "Vendor List" },
+            { k: "sites", l: "Site Management" }
+        ];
+        let grnBillTab = "grn", reportsTab = "stock"; 
+        function go(v, s) {
+            if (v !== "poe" && v !== "pod") returnTo = null;
+            if (v === "grn") { cur = "grnbill"; grnBillTab = "grn"; G = null; }
+            else if (v === "bill") { cur = "grnbill"; grnBillTab = "bill"; }
+            else if (v === "grnbill") { cur = "grnbill"; }
+            else if (v === "stock") { cur = "reports"; reportsTab = "stock"; }
+            else if (v === "mend") { cur = "reports"; reportsTab = "mend"; }
+            else if (v === "reports") { cur = "reports"; }
+            else if (v === "sin") { cur = "sin"; SE = blankSE(); SE.type = "IN"; }
+            else if (v === "sout") { cur = "sout"; SE = blankSE(); SE.type = "ISSUE"; }
+            else if (v === "sentry") { cur = (SE && SE.type === "IN") ? "sin" : "sout"; }
+            else { cur = v; }
+            sel = s || null; q = ""; stf = "";
+            if (v === "poe" && !s) D = blankPO();
+            if (v === "vendors") V = null;
+            render();
+        }
 
         /* ---------- PO ---------- */
-        const SITES = [["Unibio", "Unibio (India) Hatcheries Pvt Ltd"], ["Unit 2", "Unit 2"], ["MKM-OS", "MKM-OS"], ["NLR-OS", "NLR-OS"], ["KKD-OS", "KKD-OS"]];
-        const SHIP = SITES.map(s => s[1]).concat("MAS Aqua Techniks - Nellore");
+        const SITES = [
+            ["Unibio", "Unibio (India) Hatcheries Pvt Ltd"],
+            ["Unit 2", "Unit 2"],
+            ["MKM-OS", "MKM-OS"],
+            ["NLR-OS", "NLR-OS"],
+            ["KKD-OS", "KKD-OS"],
+            ["Royal", "Royal"],
+            ["Golden", "Golden"],
+            ["BMR MKM", "BMR MKM"],
+            ["MAS NLR", "MAS NLR"],
+            ["BMR NLR", "BMR NLR"],
+            ["Vaishaki", "Vaishaki"],
+            ["Sapthagiri", "Sapthagiri"],
+            ["Unibio (India) Hatcheries Pvt Ltd", "Unibio (India) Hatcheries Pvt Ltd"],
+            ["Ravi Hatcheries", "Ravi Hatcheries"],
+            ["BMR Shrimp Hatcheries.", "BMR Shrimp Hatcheries."],
+            ["Golden Marine Harvest – Unit 6", "Golden Marine Harvest – Unit 6"],
+            ["Royal Hatchery", "Royal Hatchery"],
+            ["MAS Aqua Techniks", "MAS Aqua Techniks"],
+            ["BMR Exports", "BMR Exports"],
+            ["Vaisakhi Bio Resources Pvt Ltd.", "Vaisakhi Bio Resources Pvt Ltd."],
+            ["Sapthagiri Hatchery", "Sapthagiri Hatchery"]
+        ];
+        SITES.forEach(site => {
+            const key = site[0];
+            if (!S.pr[key]) S.pr[key] = {};
+        });
+        S.customSites = S.customSites.filter(name => typeof name === "string" && name.trim() && !SITES.some(site => site[1].toLowerCase() === name.toLowerCase()));
+        S.customSites.forEach(name => SITES.push(["custom:" + name, name]));
+        const SHIP = [...new Set(SITES.map(s => s[1]).concat("MAS Aqua Techniks - Nellore"))];
+        const SITEN = [...new Set(SITES.map(s => s[1]))];
         const siteKey = n => (SITES.find(s => s[1] === n) || [])[0];
+        const siteAddress = n => S.siteAddresses[n] || (n === SITES[0][1] ? "Mugaiyur Village,\nCheyyur Taluk,\nChengalpattu Dt,\nTamil Nadu - 603305" : "");
+        if (typeof XLSX !== "undefined" && location.protocol !== "file:") {
+            pmSyncWorkbookFile();
+            siteSyncWorkbookFile();
+        }
+        const addressLines = value => String(value || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(esc).join("<br>");
+        let siteDraft = { name: "", address: "" };
+        function siteManagementView() {
+            return `<div class="top"><div><h1>Site Management</h1><div class="sub">Add sites and maintain addresses used in purchase order PDFs.</div></div></div>
+<div class="card"><h3>Add Site</h3><div class="grid">${f("Site name", inp(siteDraft.name, `placeholder="Enter site name" oninput="siteDraft.name=this.value"`))}${f("Address", `<textarea rows="3" placeholder="Enter complete address" oninput="siteDraft.address=this.value">${esc(siteDraft.address)}</textarea>`)}</div><div class="row" style="margin-top:12px"><button class="btn ok" onclick="addManagedSite()">Add Site</button></div></div>
+<div class="card"><h3>Import / Update from Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Site Management workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="siteImportFile(this)"></label></div><div class="note">Update <b>Site_Management.xlsx</b> manually, then refresh the page while hosted or import the workbook here.</div></div>
+<div class="card"><div class="tw"><table><tr><th>Site / Destination</th><th>Address</th><th></th></tr>${SHIP.map((site, i) => `<tr><td>${esc(site)}</td><td><textarea rows="3" placeholder="Enter complete address" oninput="saveSiteAddress(SHIP[${i}],this.value)" onchange="save();toast('Site address saved')">${esc(siteAddress(site))}</textarea></td><td>${S.customSites.includes(site) ? `<button class="btn g s" onclick="deleteManagedSite(SHIP[${i}])">Delete</button>` : ""}</td></tr>`).join("")}</table></div></div>
+<div class="note">The PO PDF uses the selected Site as the From address, Shipping To as the delivery address, and the supplier's saved Vendor List address in the To section.</div>`
+        }
+        function saveSiteAddress(name, address) {
+            S.siteAddresses[name] = address;
+            save();
+        }
+        function siteApplyWorkbook(workbook, silent = false) {
+            const sheetName = workbook.SheetNames.find(name => name.toLowerCase().includes("sheet")) || workbook.SheetNames[0];
+            const sheet = workbook.Sheets[sheetName];
+            if (!sheet) {
+                if (!silent) toast("Site workbook has no readable sheet");
+                return;
+            }
+            const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", header: 1 });
+            if (!rows.length) return;
+            const headers = rows[0].map(v => String(v || "").trim().toLowerCase());
+            const siteIndex = headers.indexOf("site");
+            const addressIndex = headers.indexOf("address");
+            if (siteIndex < 0 || addressIndex < 0) {
+                if (!silent) toast("Workbook must contain Site and Address columns");
+                return;
+            }
+            let added = 0, updated = 0;
+            rows.slice(1).forEach(row => {
+                const name = String(row[siteIndex] || "").trim();
+                const address = String(row[addressIndex] || "").trim();
+                if (!name) return;
+                const existing = SITES.find(site => site[1].toLower() === name.toLower());
+                if (!existing) {
+                    SITES.push(["custom:" + name, name]);
+                    S.customSites.push(name);
+                    SHIP.push(name);
+                    SITEN.push(name);
+                    S.pr["custom:" + name] = {};
+                    added++;
+                }
+                if (address) {
+                    if (S.siteAddresses[name] !== address) updated++;
+                    S.siteAddresses[name] = address;
+                }
+            });
+            save();
+            render();
+            if (!silent) toast(`Site import complete: ${added} added, ${updated} addresses updated`);
+        }
+        async function siteSyncWorkbookFile() {
+            if (typeof XLSX === "undefined") return;
+            try {
+                const response = await fetch("./Site_Management.xlsx", { cache: "no-store" });
+                if (!response.ok) return;
+                const workbook = XLSX.read(await response.arrayBuffer(), { type: "array" });
+                siteApplyWorkbook(workbook, true);
+            } catch (error) {
+                console.warn("Site management workbook was not available for automatic sync", error);
+            }
+        }
+        async function siteImportFile(input) {
+            if (!input.files || !input.files[0]) return;
+            if (typeof XLSX === "undefined") return toast("Excel reader could not load");
+            try {
+                const workbook = XLSX.read(await input.files[0].arrayBuffer(), { type: "array" });
+                siteApplyWorkbook(workbook, false);
+                input.value = "";
+            } catch (error) {
+                console.error(error);
+                toast("Could not read this Excel file");
+            }
+        }
+        function addManagedSite() {
+            const name = siteDraft.name.trim(), address = siteDraft.address.trim();
+            if (!name) return toast("Enter a site name");
+            if (!address) return toast("Enter the site address");
+            if (SHIP.some(site => site.toLowerCase() === name.toLowerCase())) return toast("This site or destination already exists");
+            SITES.push(["custom:" + name, name]);
+            SHIP.push(name);
+            SITEN.push(name);
+            S.customSites.push(name);
+            S.siteAddresses[name] = address;
+            S.pr["custom:" + name] = {};
+            save();
+            siteDraft = { name: "", address: "" };
+            toast("Site added");
+            render();
+        }
+        function deleteManagedSite(name) {
+            if (!S.customSites.includes(name)) return toast("Only added sites can be deleted");
+            if (S.pos.some(p => p.site === name || p.ship === name) || S.mv.some(m => m.site === name)) return toast("Cannot delete a site used by purchase or inventory records");
+            const key = "custom:" + name;
+            if (Object.values(S.pr[key] || {}).some(products => products.length)) return toast("Remove this site's products from Product Master before deleting it");
+            const si = SITES.findIndex(site => site[1] === name);
+            if (si !== -1) SITES.splice(si, 1);
+            const hi = SHIP.indexOf(name);
+            if (hi !== -1) SHIP.splice(hi, 1);
+            const ni = SITEN.indexOf(name);
+            if (ni !== -1) SITEN.splice(ni, 1);
+            S.customSites = S.customSites.filter(site => site !== name);
+            delete S.siteAddresses[name];
+            delete S.pr[key];
+            if (SS === name) SS = SITEN[0];
+            if (RS === name) RS = "*";
+            save();
+            toast("Site deleted");
+            render();
+        }
         const dmy = (d, s = "/") => d.split("-").reverse().join(s);
-        const blankRow = () => ({ dept: "WATER SECTION", item: "", qty: "", unit: "Kg", rate: 0 });
+        const blankRow = () => ({ dept: "WATER SECTION", item: "", qty: "", unit: "Kg", rate: 0, gst: 0 });
         const blankPO = () => ({ id: null, date: today(), site: (currentUser && currentUser.site && SITEN.includes(currentUser.site) ? currentUser.site : SITES[0][1]), vendor: "", ship: (currentUser && currentUser.site && SITEN.includes(currentUser.site) ? currentUser.site : SITES[0][1]), items: [blankRow()] });
         const prod = d => ((S.pr[siteKey(d.site)] || {})[d.vendor] || []);
         const unitOf = p => { const m = (p || "").toLowerCase(); return /litre/.test(m) ? "Litre" : /ml/.test(m) ? "ml" : /kg/.test(m) ? "Kg" : /g\b/.test(m) ? "g" : "Nos" };
         D = blankPO();
+        function editPO(id, destination = "po") {
+            const p = po(id); if (!p) return;
+            D = JSON.parse(JSON.stringify(p));
+            returnTo = destination;
+            cur = "poe";
+            render();
+        }
+        function editFromAppr(id) {
+            const p = po(id); if (!p) return;
+            D = JSON.parse(JSON.stringify(p));
+            returnTo = "appr";
+            cur = "poe";
+            render();
+        }
         function poForm() {
             const d = D, sup = Object.keys(S.pr[siteKey(d.site)] || {}), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
-            return `<div class="top"><div><h1>${d.id ? "Edit PO " + d.id : "Purchase Order Entry"}</h1><div class="sub">Prices come from the site and supplier price list; you can still edit them.</div></div><button class="btn ok" onclick="sendPO()">SAVE</button></div>
+            const isFromAppr = returnTo === "appr";
+            return `<div class="top"><div><h1>${d.id ? "Edit PO " + d.id : "Purchase Order Entry"}</h1><div class="sub">${isFromAppr ? "Editing pending PO before approval · Update any missed fields or add line items, then click SAVE to return to Approvals." : "Prices come from the site and supplier price list; you can still edit them."}</div></div>
+<div class="row">
+    ${isFromAppr ? `<button class="btn g" onclick="go('appr')">← Back to Approvals</button>` : `<button class="btn g" onclick="go('po')">Cancel</button>`}
+    <button class="btn ok" onclick="sendPO()">SAVE</button>
+</div></div>
 <div class="card"><div class="grid">
 ${f("Date", `<input type="date" value="${d.date}" oninput="D.date=this.value">`)}
 ${f("Site", `<select onchange="D.site=this.value;D.vendor='';D.items=[blankRow()];render()">${opt(SITES.map(s => s[1]), d.site)}</select>`)}
 ${f("Supplier", `<select onchange="D.vendor=this.value;D.items=[blankRow()];render()"><option value="">-- Select Supplier --</option>${opt(sup, d.vendor)}${d.vendor && !sup.includes(d.vendor) ? `<option selected>${esc(d.vendor)}</option>` : ""}</select>`)}
 ${f("Shipping To", `<select onchange="D.ship=this.value">${opt(SHIP, d.ship)}</select>`)}</div></div>
-<div class="card"><div class="tw"><table><tr><th>Department</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>Total</th></tr>
-${d.items.map((it, i) => `<tr><td>${inp(it.dept, `oninput="D.items[${i}].dept=this.value"`)}</td><td><select onchange="pickP(${i},this.value)"><option value="">-- Product --</option>${it.item && !prod(d).some(p => p[0] === it.item) ? `<option value="" selected>${esc(it.item)}</option>` : ""}${prod(d).map((p, k) => `<option value="${k}" ${p[0] === it.item ? "selected" : ""}>${esc(p[0])} (${esc(p[1])})</option>`).join("")}</select></td><td><input type="number" min="0" value="${it.qty}" oninput="U(${i},'qty',+this.value)"></td><td><select onchange="U(${i},'unit',this.value)">${opt(["Kg", "g", "Litre", "ml", "Nos"], it.unit)}</select></td><td><input type="number" min="0" step="any" value="${it.rate}" oninput="U(${i},'rate',+this.value)"></td><td id="a${i}">${inr(it.qty * it.rate)}</td></tr>`).join("")}
-<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td><td id="tot">${inr(total(d))}</td></tr></table></div>
+<div class="card"><div class="tw"><table><tr><th>Department</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>GST %</th><th>GST Amount</th><th>Total</th></tr>
+${d.items.map((it, i) => `<tr><td>${inp(it.dept, `oninput="D.items[${i}].dept=this.value"`)}</td><td><select onchange="pickP(${i},this.value)"><option value="">-- Product --</option>${it.item && !prod(d).some(p => p[0] === it.item) ? `<option value="" selected>${esc(it.item)}</option>` : ""}${prod(d).map((p, k) => `<option value="${k}" ${p[0] === it.item ? "selected" : ""}>${esc(p[0])} (${esc(p[1])})</option>`).join("")}</select></td><td><input type="number" min="0" value="${it.qty}" oninput="U(${i},'qty',+this.value)"></td><td><select onchange="U(${i},'unit',this.value)">${opt(["Kg", "g", "Litre", "ml", "Nos"], it.unit)}</select></td><td><input type="number" min="0" step="any" value="${it.rate}" oninput="U(${i},'rate',+this.value)"></td><td><input type="number" min="0" max="100" step="0.01" value="${it.gst || 0}" oninput="U(${i},'gst',+this.value)"></td><td id="g${i}">${inr(gstAmount(it))}</td><td id="a${i}">${inr(lineTotal(it))}</td></tr>`).join("")}
+<tr class="tot"><td colspan="5">Subtotal</td><td></td><td></td><td id="subtotal">${inr(subtotal(d))}</td></tr>
+<tr class="tot"><td colspan="5">GST Total</td><td></td><td></td><td id="gsttot">${inr(gstTotal(d))}</td></tr>
+<tr class="tot"><td colspan="5">Grand Total</td><td></td><td></td><td id="tot">${inr(total(d))}</td></tr></table></div>
 <div class="row" style="margin-top:10px"><button class="btn g" onclick="D.items.push(blankRow());render()">+ Add Row</button><button class="btn g" onclick="if(D.items.length>1){D.items.pop();render()}">- Delete Row</button></div></div>`}
-        function U(i, k, v) { D.items[i][k] = v; const t = D.items[i]; document.getElementById("a" + i).textContent = inr(t.qty * t.rate); document.getElementById("tot").textContent = inr(total(D)) }
+        function U(i, k, v) { D.items[i][k] = v; const t = D.items[i]; document.getElementById("g" + i).textContent = inr(gstAmount(t)); document.getElementById("a" + i).textContent = inr(lineTotal(t)); document.getElementById("subtotal").textContent = inr(subtotal(D)); document.getElementById("gsttot").textContent = inr(gstTotal(D)); document.getElementById("tot").textContent = inr(total(D)) }
         function pickP(i, k) { const p = prod(D)[k]; if (!p) return; D.items[i] = { ...D.items[i], item: p[0], unit: unitOf(p[1]), rate: p[2] }; render() }
         function sendPO() {
             if (!D.vendor) return toast("Select a supplier"); if (!D.items.every(i => i.item && i.qty > 0)) return toast("Choose product and quantity on every row");
+            if (D.items.some(i => !Number.isFinite(Number(i.gst)) || Number(i.gst) < 0 || Number(i.gst) > 100)) return toast("GST must be between 0% and 100%");
+            const wasEditing = !!D.id;
             if (D.id) { const p = po(D.id); Object.assign(p, JSON.parse(JSON.stringify(D)), { status: "Pending", rev: (p.rev || 0) + 1 }) }
             else { const n = Math.max(1635, ...S.pos.map(p => +p.id || 0)) + 1; S.pos.push({ ...JSON.parse(JSON.stringify(D)), id: String(n), status: "Pending", rev: 0 }) }
-            save(); toast("PO saved and sent to Hatchery Manager for approval"); D = blankPO(); cur = "po"; mon = null; render()
+            save();
+            const dest = returnTo || "po";
+            returnTo = null;
+            toast(dest === "appr" ? "PO updated successfully and returned to Approvals" : wasEditing ? "PO revised and sent for approval" : "PO saved and sent to Hatchery Manager for approval");
+            D = blankPO(); cur = dest; mon = null; render();
         }
         function delPO(id) { if (poGrn(id)) return toast("This PO already has a GRN"); S.pos = S.pos.filter(p => p.id !== id); save(); render() }
         function poList() {
@@ -1080,49 +1538,85 @@ ${d.items.map((it, i) => `<tr><td>${inp(it.dept, `oninput="D.items[${i}].dept=th
 ${monBar()}<div class="stat"><div>POs<b>${rows.length}</b></div><div>Total value<b>${inr(val)}</b></div><div>Pending approval<b>${pend}</b></div><div>Awaiting receipt<b>${wait}</b></div></div>
 ${srch(`<select style="width:auto" onchange="stf=this.value;render()">${["", "Pending", "Approved", "Rejected"].map(x => `<option value="${x}" ${x === stf ? "selected" : ""}>${x || "All status"}</option>`).join("")}</select>`)}
 <div class="card"><div class="tw"><table><tr><th>SNO</th><th>PO NO.</th><th>Date</th><th>Site</th><th>Supplier</th><th>To Site</th><th>PO Amt</th><th>Status</th><th>Action</th></tr>
-${rows.slice().reverse().map((p, i) => `<tr><td>${i + 1}</td><td>${p.id}</td><td>${dmy(p.date)}</td><td>${esc(p.site)}</td><td>${esc(p.vendor)}</td><td>${esc(p.ship)}</td><td>${inr(total(p))}</td><td>${pill(p.status)}</td><td><div class="row"><button class="btn g s" onclick="go('pod','${p.id}')">View</button>${p.status === "Pending" ? `<button class="btn g s" onclick="D=JSON.parse(JSON.stringify(po('${p.id}')));cur='poe';render()">Edit</button>` : ""}${p.status === "Approved" && !poGrn(p.id) ? `<button class="btn ok s" onclick="recv('${p.id}')">Received</button>` : ""}<button class="btn g s" onclick="copyPO('${p.id}')">Copy</button><button class="btn g s" onclick="delPO('${p.id}')">Del</button><button class="btn g s" onclick="go('pod','${p.id}');setTimeout(()=>window.print(),250)">PDF</button></div></td></tr>`).join("") || `<tr><td colspan="9" class="note">No purchase orders in ${per()}.</td></tr>`}</table></div></div>`
+${rows.slice().reverse().map((p, i) => `<tr><td>${i + 1}</td><td>${p.id}</td><td>${dmy(p.date)}</td><td>${esc(p.site)}</td><td>${esc(p.vendor)}</td><td>${esc(p.ship)}</td><td>${inr(total(p))}</td><td>${pill(p.status)}</td><td><div class="row"><button class="btn g s" onclick="go('pod','${p.id}')">View</button>${p.status === "Pending" ? `<button class="btn g s" onclick="editPO('${p.id}','po')">Edit</button>` : ""}${p.status === "Approved" && !poGrn(p.id) ? `<button class="btn g s" onclick="editPO('${p.id}','po')">Edit</button><button class="btn ok s" onclick="recv('${p.id}')">Received</button>` : ""}<button class="btn g s" onclick="copyPO('${p.id}')">Copy</button><button class="btn g s" onclick="delPO('${p.id}')">Del</button><button class="btn g s" onclick="go('pod','${p.id}');setTimeout(()=>window.print(),250)">PDF</button></div></td></tr>`).join("") || `<tr><td colspan="9" class="note">No purchase orders in ${per()}.</td></tr>`}</table></div></div>`
         }
         function podView() {
             const p = po(sel); if (!p) return go("po");
-            return `<div class="top"><div><h1>Purchase Order</h1><div class="sub">PO ${p.id} · ${p.status}${p.rev ? " · Rev " + p.rev : ""}</div></div><div class="row"><button class="btn g" onclick="D=JSON.parse(JSON.stringify(po('${p.id}')));cur='poe';render()">Revise</button><button class="btn" onclick="window.print()">Download PDF</button></div></div>
-<div class="card doc"><div style="text-align:center"><b>Unibio India Hatcheries Pvt Ltd</b><br>No.58/3, Mugaiyur Village, Cheyyur Taluk, Kanchipuram Dist., Tamil Nadu, India - 603306<br><br><b>Purchase Order</b></div>
-<div class="grid" style="margin:16px 0"><div><b>From</b><br>Unibio (India) Hatcheries Pvt Ltd<br>Mugaiyur Village, Cheyyur Taluk,<br>Chengalpattu Dt<br>Tamil Nadu - 603305<br>33AACCU0455E1ZS<br>8925774485</div><div>Date: ${dmy(p.date, "-")}<br>PO#: ${p.id}<br>Site: ${esc(p.site)}</div><div><b>To</b><br>${esc(p.vendor)}</div><div><b>Shipping To</b><br>${esc(p.ship)}</div></div>
-<div class="tw"><table><tr><th>SNo.</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Cost</th><th>Cost</th></tr>${p.items.map((i, k) => `<tr><td>${k + 1}</td><td>${esc(i.item)}</td><td>${Number(i.qty).toFixed(2)}</td><td>${esc(i.unit)}</td><td>${Number(i.rate).toFixed(2)}</td><td>${(i.qty * i.rate).toFixed(2)}</td></tr>`).join("")}<tr class="tot"><td></td><td>Total (Rs.)</td><td></td><td></td><td></td><td>${total(p).toFixed(2)}</td></tr></table></div>
-<div style="text-align:right;margin-top:24px">Unibio India Hatcheries Pvt Ltd<br><br><br>Seal &amp; Signature</div></div>`}
+            const isFromAppr = returnTo === "appr";
+            const vendor = S.vendors.find(v => v.name === p.vendor);
+            const vendorAddress = vendor ? [vendor.address, [vendor.state, vendor.pincode].filter(Boolean).join(" "), vendor.country].filter(Boolean).join("\n") : "";
+            return `<div class="top"><div><h1>Purchase Order</h1><div class="sub">PO ${p.id} · ${p.status}${p.rev ? " · Rev " + p.rev : ""}</div></div><div class="row">${isFromAppr ? `<button class="btn g" onclick="go('appr')">← Back to Approvals</button>` : ""}${p.status === "Pending" ? `<button class="btn g" onclick="${isFromAppr ? `editFromAppr('${p.id}')` : `editPO('${p.id}','po')`}">Edit PO</button>` : !poGrn(p.id) ? `<button class="btn g" onclick="editPO('${p.id}','po')">Edit PO</button>` : ""}<button class="btn" onclick="window.print()">Download PDF</button></div></div>
+<div class="card doc po-document"><header class="po-header"><img class="po-logo" src="WhatsApp_Image_2026-11-28_at_3.25.14_PM-removebg-preview.png" alt="Unibio India logo"><h2>Unibio India Hatcheries Pvt Ltd</h2><div class="po-address">No.58/3, Mugaiyur Village, Cheyyur Taluk, Kanchipuram Dist., Tamil Nadu, India - 603306</div><div class="po-title">Purchase Order</div></header>
+<div class="grid po-parties" style="margin:16px 0"><div><b>From</b><br>${esc(p.site)}<br>${addressLines(siteAddress(p.site))}<br>33AACCU0455E1ZS<br>8925774485</div><div class="po-meta">Date: ${dmy(p.date, "-")}<br>PO#: ${p.id}<br>Site: ${esc(p.site)}</div><div><b>To</b><br>${esc(p.vendor)}${vendorAddress ? `<br>${addressLines(vendorAddress)}` : ""}</div><div><b>Shipping To</b><br>${esc(p.ship)}${siteAddress(p.ship) ? `<br>${addressLines(siteAddress(p.ship))}` : ""}</div></div>
+<div class="tw po-table-wrap"><table class="po-items"><thead><tr><th>SNo.</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Cost</th><th>GST %</th><th>GST Amount</th><th>Total</th></tr></thead><tbody>${p.items.map((i, k) => `<tr><td>${k + 1}</td><td>${esc(i.item)}</td><td>${Number(i.qty).toFixed(2)}</td><td>${esc(i.unit)}</td><td>${Number(i.rate).toFixed(2)}</td><td>${Number(i.gst || 0).toFixed(2)}%</td><td>${gstAmount(i).toFixed(2)}</td><td>${lineTotal(i).toFixed(2)}</td></tr>`).join("")}<tr class="tot"><td colspan="7">Subtotal (Rs.)</td><td>${subtotal(p).toFixed(2)}</td></tr><tr class="tot"><td colspan="7">GST Total (Rs.)</td><td>${gstTotal(p).toFixed(2)}</td></tr><tr class="tot"><td colspan="7">Grand Total (Rs.)</td><td>${total(p).toFixed(2)}</td></tr></tbody></table></div>
+<footer class="po-footer"><div class="po-seal"><img src="WhatsApp%20Image%202026-11-28%20at%203.26.15%20PM.jpeg" alt="Unibio India company seal"></div><div class="po-signature">Unibio India Hatcheries Pvt Ltd<img class="po-signature-img" src="WhatsApp%20Image%202026-11-28%20at%204.02.04%20PM.jpeg" alt="Authorized signature"><div class="po-signature-label">Seal &amp; Signature</div></div></footer></div>`}
 
         /* ---------- Approvals ---------- */
         function apprView() {
             const ps = S.pos.filter(p => p.status === "Pending"), vs = S.vendors.filter(v => !v.ok && !v.rej);
-            return `<div class="top"><div><h1>Pending Approvals</h1><div class="sub">Waiting for approval</div></div></div>` +
-                (ps.length ? ps.map(p => `<div class="card"><div class="alert">PO yet to be Approved</div><div class="grid">${[["PO date", dmy(p.date)], ["PO No", p.id], ["Site", p.site], ["Supplier", p.vendor], ["Ship To", p.ship]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div>
-<div class="tw"><table><tr><th>Department</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>Amount</th></tr>${p.items.map(i => `<tr><td>${esc(i.dept)}</td><td>${esc(i.item)}</td><td>${i.qty}</td><td>${esc(i.unit)}</td><td>${i.rate}</td><td>${inr(i.qty * i.rate)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td><td>${inr(total(p))}</td></tr></table></div>
-<div class="row" style="justify-content:flex-end"><button class="btn ok" onclick="decide('po','${p.id}','Approved')">Approve</button><button class="btn g" onclick="decide('po','${p.id}','Rejected')">Reject</button></div></div>`).join("") : `<div class="card note">No POs waiting.</div>`) +
+            return `<div class="top"><div><h1>Pending Approvals</h1><div class="sub">Review, edit if anything was missed, and approve or reject pending POs and vendors.</div></div></div>` +
+                (ps.length ? ps.map(p => `<div class="card"><div class="alert">PO yet to be Approved · PO #${p.id}${p.rev ? " (Rev " + p.rev + ")" : ""}</div><div class="grid">${[["PO date", dmy(p.date)], ["PO No", p.id], ["Site", p.site], ["Supplier", p.vendor], ["Ship To", p.ship]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div>
+<div class="tw"><table><tr><th>Department</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>GST %</th><th>GST Amount</th><th>Amount</th></tr>${p.items.map(i => `<tr><td>${esc(i.dept)}</td><td>${esc(i.item)}</td><td>${i.qty}</td><td>${esc(i.unit)}</td><td>${i.rate}</td><td>${Number(i.gst || 0).toFixed(2)}%</td><td>${inr(gstAmount(i))}</td><td>${inr(lineTotal(i))}</td></tr>`).join("")}<tr class="tot"><td colspan="7">Subtotal</td><td>${inr(subtotal(p))}</td></tr><tr class="tot"><td colspan="7">GST Total</td><td>${inr(gstTotal(p))}</td></tr><tr class="tot"><td colspan="7">Grand Total</td><td>${inr(total(p))}</td></tr></table></div>
+<div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn g" onclick="returnTo='appr';go('pod','${p.id}')">View PO</button><button class="btn g" onclick="editFromAppr('${p.id}')" style="font-weight:600;border-color:var(--acc);color:var(--acc)">✏️ Edit PO</button><button class="btn ok" onclick="decide('po','${p.id}','Approved')">Approve</button><button class="btn g" onclick="decide('po','${p.id}','Rejected')" style="color:var(--bad);border-color:var(--bad)">Reject</button></div></div>`).join("") : `<div class="card note">No POs waiting.</div>`) +
                 vs.map(v => `<div class="card"><div class="alert">Vendor yet to be Approved</div><div class="grid">${[["Vendor Code", v.code], ["Vendor Name", v.name], ["Address", v.address], ["State", v.state], ["Country", v.country], ["Pincode", v.pincode], ["PAN", v.pan], ["GST", v.gst]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ok" onclick="decide('v','${v.code}',1)">Approve</button><button class="btn g" onclick="decide('v','${v.code}',0)">Reject</button></div></div>`).join("")
         }
         function decide(t, id, r) { if (t === "po") po(id).status = r; else { const v = S.vendors.find(x => x.code === id); r ? v.ok = 1 : v.rej = 1 } save(); toast("Done"); render() }
 
+        /* ---------- GRN & Bill entry ---------- */
+        function grnBillView() {
+            return `<div class="months" style="margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:12px;">
+                <button class="${grnBillTab === 'grn' ? 'on' : ''}" onclick="grnBillTab='grn';render()">📦 Goods Receipt (GRN)</button>
+                <button class="${grnBillTab === 'bill' ? 'on' : ''}" onclick="grnBillTab='bill';render()">📄 Bill Entry Log</button>
+            </div>` + (grnBillTab === "bill" ? billView() : grnView());
+        }
+
         /* ---------- GRN ---------- */
         function grnView() {
-            const open = S.pos.filter(p => p.status === "Approved" && !poGrn(p.id));
+            const open = S.pos.filter(p => p.status === "Approved" && (!poGrn(p.id) || (G && G.id && poGrn(p.id)?.id === G.id)));
             if (!G) G = { po: open[0]?.id || "", date: today(), by: (currentUser ? currentUser.name : ""), items: [] };
             if (G.po && !G.items.length && po(G.po)) G.items = po(G.po).items.map(i => ({ item: i.item, poq: i.qty, rec: i.qty, acc: i.qty, reason: "" }));
             const p = po(G.po);
-            return `<div class="top"><div><h1>Goods Receipt Note</h1></div><button class="btn" onclick="sendGRN()">Submit GRN</button></div>
+            return `<div class="top"><div><h1>${G.id ? "Edit Goods Receipt Note" : "Goods Receipt Note"}</h1><div class="sub">${G.id ? G.id : ""}</div></div><div class="row">${G.id ? `<button class="btn g" onclick="G=null;cur='grnl';render()">Cancel</button>` : ""}<button class="btn" onclick="sendGRN()">${G.id ? "Update GRN" : "Submit GRN"}</button></div></div>
 <div class="card"><h3>Receipt details</h3><div class="grid">${f("GRN date", `<input type="date" value="${G.date}" oninput="G.date=this.value">`)}
-${f("PO reference", `<select onchange="G.po=this.value;G.items=[];render()"><option value="">Select approved PO</option>${open.map(o => `<option ${o.id === G.po ? "selected" : ""}>${o.id}</option>`).join("")}</select>`)}
+${f("PO reference", `<select ${G.id ? "disabled" : ""} onchange="G.po=this.value;G.items=[];render()"><option value="">Select approved PO</option>${open.map(o => `<option ${o.id === G.po ? "selected" : ""}>${o.id}</option>`).join("")}</select>`)}
 ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("Received by", inp(G.by, `placeholder="Enter name" oninput="G.by=this.value"`))}</div></div>
 <div class="card"><h3>Line items</h3><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason</th></tr>
 ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input type="number" min="0" value="${i.rec}" oninput="GU(${k},'rec',+this.value)"></td><td><input type="number" min="0" value="${i.acc}" oninput="GU(${k},'acc',+this.value)"></td><td id="rj${k}">${i.rec - i.acc || ""}</td><td>${inp(i.reason, `oninput="G.items[${k}].reason=this.value"`)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">${open.length ? "Select a PO" : "No approved PO is waiting for a GRN."}</td></tr>`}</table></div>
-<div class="note">Bill cannot be entered in Tally until this GRN is submitted.</div></div>`}
+<div class="note">Bill cannot be entered until this GRN is submitted.</div></div>`}
         function GU(k, key, v) { G.items[k][key] = v; document.getElementById("rj" + k).textContent = G.items[k].rec - G.items[k].acc || "" }
         function sendGRN() {
             if (!G.po) return toast("Select a PO"); if (!G.by.trim()) return toast("Enter who received the goods"); if (G.items.some(i => i.acc > i.rec)) return toast("Accepted cannot exceed received"); const gp = po(G.po); if (gp && locked(G.date, stockSite(gp))) return toast("Stock month is approved and locked for this site");
             if (G.items.some(i => i.rec > i.acc && !i.reason)) return toast("Give a reason for rejected qty");
-            S.grns.push({ id: "GRN-" + G.po, po: G.po, date: G.date, by: G.by, items: G.items }); save(); toast("GRN submitted"); G = null; cur = "grnl"; mon = null; render()
+            if (G.id) {
+                const g = grn(G.id); if (!g) return toast("GRN not found");
+                Object.assign(g, { po: G.po, date: G.date, by: G.by, items: JSON.parse(JSON.stringify(G.items)) });
+                save(); toast("GRN updated");
+            } else {
+                S.grns.push({ id: "GRN-" + G.po, po: G.po, date: G.date, by: G.by, items: G.items }); save(); toast("GRN submitted");
+            }
+            G = null; cur = "grnl"; mon = null; render()
+        }
+        function editGRN(id) {
+            const g = grn(id); if (!g) return;
+            G = JSON.parse(JSON.stringify(g));
+            grnBillTab = "grn";
+            cur = "grnbill";
+            render();
+        }
+        function delGRN(id) {
+            const g = grn(id); if (!g) return;
+            const p = po(g.po);
+            if (p && locked(g.date, stockSite(p))) return toast("Stock month is approved and locked for this site");
+            if (S.bills.some(b => b.grn === id)) return toast("Cannot delete: a bill is linked to this GRN");
+            if (!confirm("Delete " + id + "?")) return;
+            S.grns = S.grns.filter(x => x.id !== id);
+            save();
+            toast("GRN deleted");
+            render();
         }
         function grnDetail() {
             const g = grn(sel); if (!g) return go("status");
-            return `<div class="top"><div><h1>Goods Receipt Note</h1><div class="sub">${g.id}</div></div><button class="btn" onclick="window.print()">Download Receipt</button></div>
+            return `<div class="top"><div><h1>Goods Receipt Note</h1><div class="sub">${g.id}</div></div><div class="row"><button class="btn g s" onclick="editGRN('${g.id}')">Edit</button><button class="btn g s" onclick="delGRN('${g.id}')" style="color:var(--bad);border-color:var(--bad)">Delete</button><button class="btn" onclick="window.print()">Download Receipt</button></div></div>
 <div class="card"><div class="grid">${[["GRN date", g.date], ["PO reference", g.po], ["Vendor", po(g.po)?.vendor], ["Received by", g.by]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div></div>
 <div class="card"><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason</th></tr>${g.items.map(i => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td>${i.rec}</td><td>${i.acc}</td><td>${i.rec - i.acc || ""}</td><td>${esc(i.reason)}</td></tr>`).join("")}</table></div></div>`
         }
@@ -1140,10 +1634,10 @@ ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? p
         }
         function sendBill() {
             const p = po(B.po); if (!p) return toast("Select a PO"); if (!B.inv.trim()) return toast("Enter invoice no"); if (!B.by.trim()) return toast("Enter prepared by");
-            S.bills.push({ inv: B.inv.trim(), date: B.date, vendor: p.vendor, po: p.id, grn: poGrn(p.id).id, by: B.by, tally: "" }); save(); toast("Bill logged"); B = { inv: "", date: today(), po: "", by: B.by }; cur = "status"; mon = null; render()
+            S.bills.push({ inv: B.inv.trim(), date: B.date, vendor: p.vendor, po: p.id, grn: poGrn(p.id).id, by: B.by }); save(); toast("Bill logged"); B = { inv: "", date: today(), po: "", by: B.by }; cur = "status"; mon = null; render()
         }
         function csv() {
-            const t = "Invoice,Date,Vendor,PO,GRN,Tally\n" + S.bills.map(b => [b.inv, b.date, b.vendor, b.po, b.grn, b.tally].join(",")).join("\n");
+            const t = "Invoice,Date,Vendor,PO,GRN\n" + S.bills.map(b => [b.inv, b.date, b.vendor, b.po, b.grn].join(",")).join("\n");
             try { navigator.clipboard.writeText(t).then(() => toast("Table copied — paste into Excel"), () => toast("Copy blocked by browser")) } catch (e) { toast("Copy not available") }
         }
 
@@ -1163,8 +1657,8 @@ ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? p
             initYM(); const rows = S.pos.filter(p => inYM(p.date) && mt(p));
             return `<div class="top"><div><h1>Purchase Status</h1><div class="sub">Current status of Purchase · ${per()}</div></div><button class="btn g" onclick="csv()">Export to Excel</button></div>
 ${monBar()}${srch()}
-<div class="card"><h3>Bill matching</h3><div class="tw"><table><tr><th>Supplier</th><th>PO No</th><th>Status</th><th>GRN No</th><th>Status</th><th>Invoice</th><th>Invoice Date</th><th>Status</th><th>Tally Voucher No</th></tr>
-${rows.map(p => { const g = poGrn(p.id), b = poBill(p.id); return `<tr><td>${esc(p.vendor)}</td><td>${p.id} <button class="btn g s" onclick="go('pod','${p.id}')">View</button></td><td>${pill(p.status)}</td><td>${g ? g.id + ` <button class="btn g s" onclick="go('grnd','${g.id}')">View</button>` : "—"}</td><td>${g ? '<span class="pill ok">OK</span>' : ""}</td><td>${b ? esc(b.inv) : ""}</td><td>${b ? b.date : ""}</td><td>${b ? (b.tally ? '<span class="pill ok">Matched</span>' : '<span class="pill bad">Check</span>') : ""}</td><td>${b ? esc(b.tally) : ""}</td></tr>` }).join("") || `<tr><td colspan="9" class="note">No purchases in ${per()}.</td></tr>`}</table></div></div>`
+<div class="card"><h3>Bill matching</h3><div class="tw"><table><tr><th>Supplier</th><th>PO No</th><th>Status</th><th>GRN No</th><th>GRN Status</th><th>Invoice</th><th>Invoice Date</th><th>Bill Status</th></tr>
+${rows.map(p => { const g = poGrn(p.id), b = poBill(p.id); return `<tr><td>${esc(p.vendor)}</td><td>${p.id} <button class="btn g s" onclick="go('pod','${p.id}')">View</button></td><td>${pill(p.status)}</td><td>${g ? g.id + ` <button class="btn g s" onclick="go('grnd','${g.id}')">View</button>` : "—"}</td><td>${g ? '<span class="pill ok">OK</span>' : ""}</td><td>${b ? esc(b.inv) : ""}</td><td>${b ? b.date : ""}</td><td>${b ? '<span class="pill ok">Logged</span>' : (g ? '<span class="pill warn">Awaiting Bill</span>' : "—")}</td></tr>` }).join("") || `<tr><td colspan="8" class="note">No purchases in ${per()}.</td></tr>`}</table></div></div>`
         }
         function grnListView() {
             initYM(); const rows = S.grns.filter(g => inYM(g.date) && hit([g.id, g.po, (po(g.po) || {}).vendor, g.by]));
@@ -1172,9 +1666,9 @@ ${rows.map(p => { const g = poGrn(p.id), b = poBill(p.id); return `<tr><td>${esc
             return `<div class="top"><div><h1>All GRNs</h1><div class="sub">Every goods receipt note · ${per()}</div></div><button class="btn" onclick="go('grn')">+ New GRN</button></div>
 ${monBar()}<div class="stat"><div>GRNs<b>${rows.length}</b></div><div>With rejections<b>${rej}</b></div><div>Awaiting bill<b>${nb}</b></div></div>${srch()}
 <div class="card"><div class="tw"><table><tr><th>SNO</th><th>GRN No</th><th>Date</th><th>PO No</th><th>Supplier</th><th>Received By</th><th>Items</th><th>Rejected lines</th><th>Bill</th><th>Action</th></tr>
-${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g.id), r = g.items.filter(x => x.rec > x.acc).length; return `<tr><td>${i + 1}</td><td>${g.id}</td><td>${dmy(g.date)}</td><td>${g.po}</td><td>${esc((po(g.po) || {}).vendor)}</td><td>${esc(g.by) || "—"}</td><td>${g.items.length}</td><td>${r ? `<span class="pill bad">${r}</span>` : "0"}</td><td>${b ? esc(b.inv) : '<span class="pill warn">Awaiting bill</span>'}</td><td><div class="row"><button class="btn g s" onclick="go('grnd','${g.id}')">View</button><button class="btn g s" onclick="go('grnd','${g.id}');setTimeout(()=>window.print(),250)">Print</button></div></td></tr>` }).join("") || `<tr><td colspan="10" class="note">No GRNs in ${per()}.</td></tr>`}</table></div></div>`
+${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g.id), r = g.items.filter(x => x.rec > x.acc).length; return `<tr><td>${i + 1}</td><td>${g.id}</td><td>${dmy(g.date)}</td><td>${g.po}</td><td>${esc((po(g.po) || {}).vendor)}</td><td>${esc(g.by) || "—"}</td><td>${g.items.length}</td><td>${r ? `<span class="pill bad">${r}</span>` : "0"}</td><td>${b ? esc(b.inv) : '<span class="pill warn">Awaiting bill</span>'}</td><td><div class="row"><button class="btn g s" onclick="go('grnd','${g.id}')">View</button><button class="btn g s" onclick="editGRN('${g.id}')">Edit</button><button class="btn g s" onclick="delGRN('${g.id}')" style="color:var(--bad);border-color:var(--bad)">Delete</button><button class="btn g s" onclick="go('grnd','${g.id}');setTimeout(()=>window.print(),250)">Print</button></div></td></tr>` }).join("") || `<tr><td colspan="10" class="note">No GRNs in ${per()}.</td></tr>`}</table></div></div>`
         }
-        function recv(id) { G = { po: id, date: today(), by: (currentUser ? currentUser.name : ""), items: [] }; cur = "grn"; render() }
+        function recv(id) { G = { po: id, date: today(), by: (currentUser ? currentUser.name : ""), items: [] }; grnBillTab = "grn"; cur = "grnbill"; render() }
         function copyPO(id) { D = JSON.parse(JSON.stringify(po(id))); D.id = null; D.date = today(); delete D.status; delete D.rev; cur = "poe"; render() }
 
         /* ---------- Dashboard & Charts ---------- */
@@ -1312,7 +1806,8 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
     <div class="row">
         <button class="btn ok" onclick="go('poe')">+ New PO</button>
         <button class="btn g" onclick="go('grn')">+ New GRN</button>
-        <button class="btn g" onclick="go('sentry')">+ Stock Movement</button>
+        <button class="btn g" onclick="go('sin')">+ Stock IN</button>
+        <button class="btn g" onclick="go('sout')">+ Stock OUT</button>
         ${pendCount ? `<button class="btn g" onclick="go('appr')" style="border-color:var(--warn);color:var(--warn);font-weight:600;">Approvals (${pendCount})</button>` : ""}
     </div>
 </div>
@@ -1383,6 +1878,7 @@ ${awaitingGrn.length ? `
                 <td>${esc(p.ship)}</td>
                 <td>${inr(total(p))}</td>
                 <td>
+                    <button class="btn g s" onclick="editPO('${p.id}','po')">Edit PO</button>
                     <button class="btn ok s" onclick="recv('${p.id}')">Receive (GRN)</button>
                     <button class="btn g s" onclick="go('pod','${p.id}')">View PO</button>
                 </td>
@@ -1481,22 +1977,13 @@ ${lowStockItems.length ? `
 </div>` : ""}
 `;
         }
-        const tallyView = dashboardView;
-        function saveTally() {}
-        function reconView() {
-            let ordered = 0, accepted = 0, rej = 0; const lines = S.bills.map(b => { const p = po(b.po), g = grn(b.grn); const o = total(p), a = g.items.reduce((s, i, k) => s + i.acc * p.items[k].rate, 0); ordered += o; accepted += a; rej += o - a; return { b, o, a } });
-            const un = S.bills.filter(b => !b.tally).length;
-            return `<div class="top"><div><h1>Reconciliation</h1><div class="sub">PO value against accepted GRN value for billed orders</div></div></div>
-<div class="stat"><div>PO value<b>${inr(ordered)}</b></div><div>Accepted value<b>${inr(accepted)}</b></div><div>Credit note due<b>${inr(rej)}</b></div><div>Bills not in Tally<b>${un}</b></div></div>
-<div class="card"><div class="tw"><table><tr><th>Invoice</th><th>PO</th><th>PO value</th><th>Accepted value</th><th>Difference</th><th>Tally</th></tr>${lines.map(l => `<tr><td>${esc(l.b.inv)}</td><td>${l.b.po}</td><td>${inr(l.o)}</td><td>${inr(l.a)}</td><td>${l.o - l.a ? inr(l.o - l.a) : "—"}</td><td>${l.b.tally ? '<span class="pill ok">Matched</span>' : '<span class="pill bad">Check</span>'}</td></tr>`).join("")}</table></div><div class="note">A difference means rejected goods; ask the vendor for a credit note.</div></div>`
-        }
-
         /* ---------- Product Master ---------- */
         let PM = { site: SITES[0][1], sup: "", nsup: "", name: "", pack: "", price: "", flt: "" };
         function pmView() {
             const k = siteKey(PM.site), m = S.pr[k], sups = Object.keys(m), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
             const rows = []; sups.forEach((su, si) => { if (PM.flt && PM.flt !== su) return; m[su].forEach((p, pi) => rows.push([si, pi, su, p])) });
             return `<div class="top"><div><h1>Product Master</h1><div class="sub">Products and prices per site and supplier. These feed the PO entry form.</div></div></div>
+<div class="card"><h3>Import / Update from Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Product Master workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="pmImportFile(this)"></label></div><div class="note">Update <b>Product_Master_All_Sites.xlsx</b> manually, then refresh the page while hosted or import the workbook here. Sheet names must match site names. Existing products are updated; missing products are added.</div></div>
 <div class="card"><h3>Add New Product</h3><div class="grid">
 ${f("Site", `<select onchange="PM.site=this.value;PM.sup='';PM.flt='';render()">${opt(SITES.map(s => s[1]), PM.site)}</select>`)}
 ${f("Supplier", `<select onchange="PM.sup=this.value;render()"><option value="">-- Select Supplier --</option>${opt(sups, PM.sup)}<option value="__new" ${PM.sup === "__new" ? "selected" : ""}>+ New supplier…</option></select>`)}
@@ -1516,13 +2003,120 @@ ${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.pri
         }
         function pmPrice(si, pi, v) { const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]][pi][2] = v; save(); toast("Price updated") }
         function pmDel(si, pi) { const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]].splice(pi, 1); save(); render() }
+        function pmApplyWorkbook(workbook, silent = false) {
+            let added = 0, updated = 0, skipped = 0;
+
+            workbook.SheetNames.forEach(sheetName => {
+                    const sheet = workbook.Sheets[sheetName];
+                    if (!sheet) return;
+
+                    const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", header: 1 });
+                    if (!rows.length) return;
+
+                    const headers = rows[0].map(v => String(v || "").trim().toLowerCase());
+                    const findHeader = names => headers.findIndex(h => names.some(n => h === n));
+                    const categoryIndex = findHeader(["product category"]);
+                    const productIndex = findHeader(["product"]);
+                    const unitIndex = findHeader(["unit"]);
+                    const supplierIndex = findHeader(["supplier name"]);
+                    const priceIndex = findHeader(["price of product (rs)", "price of product"]);
+                    const updatedPriceIndex = findHeader(["updated price (rs)", "updated price"]);
+
+                    if (productIndex < 0 || unitIndex < 0 || supplierIndex < 0) {
+                        skipped++;
+                        return;
+                    }
+
+                    const siteName = sheetName === "Unit 2" ? "Unit 2" : sheetName;
+                    const site = SITES.find(s => s[1].toLowerCase() === siteName.toLowerCase());
+                    if (!site) {
+                        SITES.push(["custom:" + sheetName, sheetName]);
+                        S.customSites.push(sheetName);
+                        S.siteAddresses[sheetName] = "";
+                    }
+                    const key = site ? site[0] : "custom:" + sheetName;
+                    if (!S.pr[key]) S.pr[key] = {};
+                    const productsBySupplier = S.pr[key];
+
+                    rows.slice(1).forEach(row => {
+                        const product = String(row[productIndex] || "").trim();
+                        const unit = String(row[unitIndex] || "").trim();
+                        const supplier = String(row[supplierIndex] || "").trim();
+                        if (!product || !supplier || (categoryIndex >= 0 && !String(row[categoryIndex] || "").trim())) return;
+
+                        let price = updatedPriceIndex >= 0 ? row[updatedPriceIndex] : "";
+                        if (price === "" || price == null) price = priceIndex >= 0 ? row[priceIndex] : "";
+                        const numericPrice = Number(String(price).replace(/,/g, "").trim());
+                        if (!Number.isFinite(numericPrice)) return;
+
+                        const list = productsBySupplier[supplier] || (productsBySupplier[supplier] = []);
+                        const existing = list.find(p =>
+                            String(p[0]).trim().toLower() === product.toLower() &&
+                            String(p[1]).trim().toLower() === unit.toLower()
+                        );
+                        if (existing) {
+                            if (existing[2] !== numericPrice) {
+                                existing[2] = numericPrice;
+                                updated++;
+                            }
+                        } else {
+                            list.push([product, unit, numericPrice]);
+                            added++;
+                        }
+                    });
+
+                    PM.site = site ? site[1] : sheetName;
+            });
+            if (S.pr["BMR MKM"]) S.pr["MKM-OS"] = S.pr["BMR MKM"];
+            if (S.pr["BMR NLR"]) S.pr["NLR-OS"] = S.pr["BMR NLR"];
+            if (S.pr["Vaishaki"]) S.pr["KKD-OS"] = S.pr["Vaishaki"];
+
+            save();
+            render();
+            if (!silent) toast(`Excel import complete: ${added} added, ${updated} updated${skipped ? `, ${skipped} sheets skipped` : ""}`);
+            return { added, updated, skipped };
+        }
+        async function pmSyncWorkbookFile() {
+            if (typeof XLSX === "undefined") return;
+            try {
+                const response = await fetch("./Product_Master_All_Sites.xlsx", { cache: "no-store" });
+                if (!response.ok) return;
+                const workbook = XLSX.read(await response.arrayBuffer(), { type: "array" });
+                pmApplyWorkbook(workbook, true);
+            } catch (error) {
+                console.warn("Product master workbook was not available for automatic sync", error);
+            }
+        }
+        async function pmImportFile(input) {
+            if (!input.files || !input.files[0]) return;
+            if (typeof XLSX === "undefined") return toast("Excel reader could not load. Check your internet connection.");
+
+            try {
+                const workbook = XLSX.read(await input.files[0].arrayBuffer(), { type: "array" });
+                pmApplyWorkbook(workbook, false);
+                input.value = "";
+            } catch (error) {
+                console.error(error);
+                toast("Could not read this Excel file");
+            }
+        }
 
         /* ---------- Vendors ---------- */
         const VF = [["code", "Vendor Code"], ["name", "Vendor Name"], ["address", "Address"], ["state", "State"], ["country", "Country"], ["pincode", "Pincode"], ["pan", "PAN No"], ["gst", "GST No"], ["email", "Email"], ["contact", "Contact No"]];
         function vendView() {
             if (V) return `<div class="top"><div><h1>${V.edit ? "Edit Vendor" : "Add New Vendor"}</h1><div class="sub">Fill in all the details</div></div><button class="btn" onclick="saveV()">${V.edit ? "Save" : "Send for Approval"}</button></div><div class="card"><h3>Vendor Details</h3><div class="grid">${VF.map(([k, l]) => f(l, inp(V[k], `oninput="V.${k}=this.value"`))).join("")}</div></div>`;
             return `<div class="top"><div><h1>Vendor List</h1><div class="sub">Approved list of Vendors authorized by the Management</div></div><button class="btn" onclick="V={code:'VEN-'+String(S.vendors.length+1).padStart(2,'0'),name:'',address:'',state:'Tamil Nadu',country:'India',pincode:'',pan:'',gst:'',email:'',contact:''};render()">+ Add New Vendor</button></div>
-<div class="card"><h3>Active categories</h3><div class="tw"><table><tr><th>Code</th><th>Name</th><th>PAN</th><th>GST</th><th>Contact</th><th>Email</th><th>Status</th><th>Modify</th></tr>${S.vendors.map((v, i) => `<tr><td>${v.code}</td><td>${esc(v.name)}</td><td>${esc(v.pan)}</td><td>${esc(v.gst)}</td><td>${esc(v.contact)}</td><td>${esc(v.email)}</td><td>${v.ok ? '<span class="pill ok">Approved</span>' : v.rej ? '<span class="pill bad">Rejected</span>' : '<span class="pill warn">Pending</span>'}</td><td><button class="btn g s" onclick="V={...S.vendors[${i}],edit:${i + 1}};render()">Edit</button></td></tr>`).join("")}</table></div><div class="note">Management approval is mandatory to add a new Vendor</div></div>`
+<div class="card"><h3>Active categories</h3><div class="tw"><table><tr><th>Code</th><th>Name</th><th>PAN</th><th>GST</th><th>Contact</th><th>Email</th><th>Status</th><th>Modify</th></tr>${S.vendors.map((v, i) => `<tr><td>${v.code}</td><td>${esc(v.name)}</td><td>${esc(v.pan)}</td><td>${esc(v.gst)}</td><td>${esc(v.contact)}</td><td>${esc(v.email)}</td><td>${v.ok ? '<span class="pill ok">Approved</span>' : v.rej ? '<span class="pill bad">Rejected</span>' : '<span class="pill warn">Pending</span>'}</td><td><div class="row"><button class="btn g s" onclick="V={...S.vendors[${i}],edit:${i + 1}};render()">Edit</button><button class="btn g s" data-code="${esc(v.code)}" onclick="delVendor(this.dataset.code)" style="color:var(--bad);border-color:var(--bad)">Delete</button></div></td></tr>`).join("")}</table></div><div class="note">Management approval is mandatory to add a new Vendor</div></div>`
+        }
+        function delVendor(code) {
+            const vendor = S.vendors.find(v => v.code === code);
+            if (!vendor) return;
+            if (S.pos.some(p => p.vendor === vendor.name)) return toast("Cannot delete a vendor used by a purchase order");
+            if (!confirm("Delete vendor " + vendor.name + "?")) return;
+            S.vendors = S.vendors.filter(v => v.code !== code);
+            save();
+            toast("Vendor deleted");
+            render();
         }
         function saveV() {
             if (!V.name.trim() || !V.code.trim()) return toast("Code and name are required"); const e = V.edit; delete V.edit;
@@ -1530,7 +2124,7 @@ ${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.pri
         }
 
         /* ---------- Stock / Inventory ---------- */
-        const SITEN = SITES.map(s => s[1]), ORD = { OPEN: 0, IN: 1, ADJ: 2, ISSUE: 3 }, TL = { IN: "Received (IN)", OPEN: "Opening stock", ADJ: "Count adjustment", ISSUE: "Issued (OUT)" };
+        const ORD = { OPEN: 0, IN: 1, ADJ: 2, ISSUE: 3 }, TL = { IN: "Received (IN)", OPEN: "Opening stock", ADJ: "Count adjustment", ISSUE: "Issued (OUT)" };
         const CATS = ["Chemicals", "Disinfectants", "Fuel", "Lab items", "Larval Feeds", "Maturation feed", "Netting materials", "Others", "Probiotics", "Water conditioners"];
         const CATRULES = [["Netting materials", /rubber band|packing cover|thermocol|netting|\bnet\b/], ["Fuel", /diesel|petrol|fuel/], ["Lab items", /\blr\b|agar|refractometer|trizol|peptone|dextrose|phenol|tolidine|orange|lactophenol|biotin|cyanacobalamine|thiamine|calcon|demineral|dihydrogen|molibrate|succinate|\bdye\b/], ["Probiotics", /probiotic|bectocell|biogen|decazyme|epicin|vibrio shield|rescue|gasonex|boterasu|novobiotics/], ["Disinfectants", /dettol|iodophpur|iodophour|iodine|bleaching|hypo ?chlor|formalin|formaldehyde|povidone|bectodine|treflan|malachite|ethanol|\bsurf\b|soap|detergent/], ["Maturation feed", /squid|krill|polychaete|worm|scallop|mussel|redimate|cod liver|cholest|astaxanthine|paprika|pepper|lecithin|lechithin|taurine|choline|yeast|protein gel|vitamin|mineral|spermax|hydromac|dailymin|origin|et 600|vt 600|vitamax|am garcin|enrichment/], ["Larval Feeds", /artemia|flake|larva|zoea|mysis|pl 150|pl 300|lansy|skeletonema|nannochloropsis|spirulina|lorica|elevia|wean|mrm|royal cavier|pro tab|pro w|pro 2|z pro|sano|\bcid\b|\bfit\b|\bmic\b|rw 400|\d car\b|\d cd\b|\bez |\bmp\d|summit/], ["Water conditioners", /edta|bicarbonate|calcium oxide|permanganate|sea ?fresh|uniclear|alum|chloride|silicate|hydrochloric|nitrate|sulphate|thiosulphate|hydroxide|calcium|magnesium|acid/]];
         const guessCat = n => { const t = n.toLowerCase(); for (const [c, r] of CATRULES) if (r.test(t)) return c; return "Others" };
@@ -1598,10 +2192,18 @@ ${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.pri
         const catSel = () => `<select style="width:auto" onchange="SC=this.value;render()"><option value="">All categories</option>${CATS.map(c => `<option ${c === SC ? "selected" : ""}>${c}</option>`).join("")}</select>`;
         const dRange = () => `<span class="sub">From</span><input type="date" style="width:auto" value="${SF}" onchange="SF=this.value||SF;render()"><span class="sub">To</span><input type="date" style="width:auto" value="${ST}" onchange="ST=this.value||ST;render()">`;
 
+        /* ---- Reports (Daily & Monthly) ---- */
+        function reportsView() {
+            return `<div class="months" style="margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:12px;">
+                <button class="${reportsTab === 'stock' ? 'on' : ''}" onclick="reportsTab='stock';render()">📅 Daily Stock Register</button>
+                <button class="${reportsTab === 'mend' ? 'on' : ''}" onclick="reportsTab='mend';render()">📊 Month-End Stock Report</button>
+            </div>` + (reportsTab === "mend" ? mendView() : stockView());
+        }
+
         /* ---- Stock register: closing stock by site, category and date range ---- */
         function stockView() {
             const c = stockCalc(SS, "", { s: SF, e: ST }), rows = c.rows.filter(x => (!SC || x.cat === SC) && hit([x.item, x.unit, x.cat]));
-            return `<div class="top"><div><h1>Stock Register</h1><div class="sub">Opening as on the From date, closing as on the To date · received = accepted GRN or direct IN entry · weighted average cost</div></div><div class="row"><button class="btn g" onclick="SE=null;go('sentry')">+ IN / OUT Entry</button><button class="btn" onclick="RS=SS;go('mend')">Month-End Report</button></div></div>
+            return `<div class="top"><div><h1>Stock Register</h1><div class="sub">Opening as on the From date, closing as on the To date · received = accepted GRN or direct IN entry · weighted average cost</div></div><div class="row"><button class="btn g" onclick="go('sin')">+ Stock IN</button><button class="btn g" onclick="go('sout')">+ Stock OUT</button><button class="btn" onclick="RS=SS;go('mend')">Month-End Report</button></div></div>
 ${srch(siteSel("SS") + dRange() + catSel())}
 <div class="stat"><div>Items<b>${c.T.n}</b></div><div>Closing value<b>${inr(c.T.cv)}</b></div><div>Low / out of stock<b>${c.T.low}</b></div><div>Negative balances<b>${c.T.neg}</b></div></div>
 <div class="card"><h3>Closing stock by category · ${esc(SS)} · as on ${dmy(ST, "-")}</h3>${catTable(c.rows)}</div>
@@ -1616,7 +2218,7 @@ ${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.item)}</td><td><select st
         function inoutView() {
             const ms = allMoves().filter(m => m.site === SS && m.d >= SF && m.d <= ST && (!SC || catOf(m.item) === SC) && (!IOT || (IOT === "IN" ? m.q > 0 : m.q < 0)) && hit([m.item, m.ref, m.by, m.note, m.dept])).reverse();
             const inV = r2(ms.reduce((a, m) => a + (m.t === "IN" ? m.q * m.r : 0), 0)), nIn = ms.filter(m => m.q > 0).length, nOut = ms.filter(m => m.q < 0).length;
-            return `<div class="top"><div><h1>IN / OUT View</h1><div class="sub">Every purchase receipt, issue, opening and count entry · ${esc(SS)}</div></div><div class="row"><button class="btn g" onclick="SE=null;go('sentry')">+ IN / OUT Entry</button></div></div>
+            return `<div class="top"><div><h1>IN / OUT View</h1><div class="sub">Every purchase receipt, issue, opening and count entry · ${esc(SS)}</div></div><div class="row"><button class="btn g" onclick="go('sin')">+ Stock IN</button><button class="btn g" onclick="go('sout')">+ Stock OUT</button></div></div>
 ${srch(siteSel("SS") + dRange() + catSel() + `<select style="width:auto" onchange="IOT=this.value;render()"><option value="">IN and OUT</option><option value="IN" ${IOT === "IN" ? "selected" : ""}>IN only</option><option value="OUT" ${IOT === "OUT" ? "selected" : ""}>OUT only</option></select>`)}
 <div class="stat"><div>Entries<b>${ms.length}</b></div><div>IN entries<b>${nIn}</b></div><div>OUT entries<b>${nOut}</b></div><div>Purchase value (IN)<b>${inr(inV)}</b></div></div>
 <div class="card"><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Ref / Invoice</th><th>Item</th><th>Category</th><th>Unit</th><th>IN</th><th>OUT</th><th>Rate</th><th>Dept / By</th><th>Note</th></tr>
@@ -1631,7 +2233,7 @@ ${ms.map(m => `<tr><td>${dmy(m.d)}</td><td>${TL[m.t]}</td><td>${esc(m.ref)}</td>
 ${ms.map(m => { b = r3(b + m.q); return `<tr><td>${dmy(m.d)}</td><td>${TL[m.t]}</td><td>${esc(m.ref)}</td><td>${esc([m.dept, m.by].filter(Boolean).join(" / "))}</td><td>${esc(m.note)}</td><td>${m.q > 0 ? num(m.q, 3) : ""}</td><td>${m.q < 0 ? num(-m.q, 3) : ""}</td><td><b>${num(b, 3)}</b></td></tr>` }).join("") || `<tr><td colspan="8" class="note">No movements.</td></tr>`}</table></div></div>`
         }
 
-        /* ---- IN / OUT / opening / count entry ---- */
+        /* ---- IN / OUT entry ---- */
         const blankSE = () => ({ type: "ISSUE", date: today(), site: (currentUser && currentUser.site && SITEN.includes(currentUser.site) ? currentUser.site : SS), item: "", unit: "Kg", qty: "", rate: "", total: "", inv: "", exp: "", cat: "", dept: "WATER SECTION", by: (currentUser ? currentUser.name : ""), note: "" });
         function seItems(site) { const m = new Map(); stockCalc(site, "9999-12").rows.forEach(x => m.set(x.item, x.unit)); Object.values(S.pr[siteKey(site)] || {}).forEach(a => a.forEach(p => { if (!m.has(p[0])) m.set(p[0], unitOf(p[1])) })); return m }
         const seAvail = () => { const r = stockCalc(SE.site, "9999-12").rows.find(x => x.item === SE.item.trim() && x.unit === SE.unit); return r ? r.cq : 0 };
@@ -1648,23 +2250,24 @@ ${ms.map(m => { b = r3(b + m.q); return `<tr><td>${dmy(m.d)}</td><td>${TL[m.t]}<
         function entryView() {
             if (!SE) SE = blankSE(); const e = SE, items = [...seItems(e.site).keys()];
             const o = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
-            const TY = [["IN", "IN Entry (purchase received)"], ["ISSUE", "OUT Entry (issue / usage)"], ["OPEN", "Opening stock"], ["ADJ", "Physical count"]];
+            const TY = [["IN", "IN Entry (purchase received)"], ["ISSUE", "OUT Entry (issue / usage)"]];
             const hs = `oninput="refreshSE()"`;
             const list = S.mv.filter(m => m.site === e.site).slice().reverse().slice(0, 25);
-            return `<div class="top"><div><h1>IN / OUT Entry</h1><div class="sub">Record stock received (without a PO), usage, opening balances and physical-count corrections. PO purchases also come in automatically when a GRN is submitted.</div></div><button class="btn ok" onclick="saveSE()">SAVE</button></div>
-<div class="months">${TY.map(t => `<button class="${e.type === t[0] ? "on" : ""}" onclick="SE.type='${t[0]}';render()">${t[1]}</button>`).join("")}</div>
+            const viewTitle = e.type === "IN" ? "Stock IN Entry" : "Stock OUT Entry";
+            const viewSub = e.type === "IN" ? "Record incoming stock received (direct or supplier delivery without PO)" : "Record outgoing stock issues and department usage";
+            return `<div class="top"><div><h1>${viewTitle}</h1><div class="sub">${viewSub}</div></div><button class="btn ok" onclick="saveSE()">SAVE</button></div>
+<div class="months">${TY.map(t => `<button class="${e.type === t[0] ? "on" : ""}" onclick="SE.type='${t[0]}';cur='${t[0] === 'IN' ? 'sin' : 'sout'}';render()">${t[1]}</button>`).join("")}</div>
 <div class="card"><div class="grid">
 ${f("Date", `<input type="date" value="${e.date}" max="${today()}" oninput="SE.date=this.value">`)}
 ${f("Site", `<select onchange="SE.site=this.value;SS=this.value;SE.item='';render()">${o(SITEN, e.site)}</select>`)}
 ${f("Product", `<input list="seitems" value="${esc(e.item)}" placeholder="Type or pick product" onchange="SE.item=this.value;SE.cat='';seUnit();refreshSE()"><datalist id="seitems">${items.map(i => `<option value="${esc(i)}">`).join("")}</datalist>`)}
-${e.type === "IN" || e.type === "OPEN" ? f("Category", `<select id="secat" onchange="SE.cat=this.value">${o(CATS, seCat())}</select>`) : ""}
+${e.type === "IN" ? f("Category", `<select id="secat" onchange="SE.cat=this.value">${o(CATS, seCat())}</select>`) : ""}
 ${f("Unit", `<select id="seunit" onchange="SE.unit=this.value;refreshSE()">${o(["Kg", "g", "Litre", "ml", "Nos"], e.unit)}</select>`)}
 ${e.type === "ISSUE" ? f("Department / section", inp(e.dept, `oninput="SE.dept=this.value"`)) : ""}
-${f(e.type === "ADJ" ? "Counted quantity" : e.type === "OPEN" ? "Opening quantity" : e.type === "IN" ? "Quantity received" : "Quantity issued", `<input type="number" min="0" step="any" value="${e.qty}" oninput="SE.qty=this.value;refreshSE()">`)}
-${e.type === "OPEN" ? f("Cost per unit (₹)", `<input type="number" min="0" step="any" value="${e.rate}" oninput="SE.rate=this.value;refreshSE()">`) : ""}
+${f(e.type === "IN" ? "Quantity received" : "Quantity issued", `<input type="number" min="0" step="any" value="${e.qty}" oninput="SE.qty=this.value;refreshSE()">`)}
 ${e.type === "IN" ? f("Total cost (₹)", `<input type="number" min="0" step="any" value="${e.total}" oninput="SE.total=this.value;refreshSE()">`) + f("Invoice No", inp(e.inv, `oninput="SE.inv=this.value"`)) + f("Expiry date", `<input type="date" value="${e.exp}" oninput="SE.exp=this.value">`) : ""}
-${f(e.type === "ADJ" ? "Counted by" : e.type === "ISSUE" ? "Issued by" : e.type === "IN" ? "Received by" : "Entered by", inp(e.by, `placeholder="Enter name" oninput="SE.by=this.value"`))}
-${f(e.type === "ADJ" ? "Reason (required)" : "Note", inp(e.note, `oninput="SE.note=this.value"`))}
+${f(e.type === "ISSUE" ? "Issued by" : "Received by", inp(e.by, `placeholder="Enter name" oninput="SE.by=this.value"`))}
+${f("Note", inp(e.note, `oninput="SE.note=this.value"`))}
 </div><div class="note" id="sehint">${esc(seHint())}</div></div>
 <div class="card"><h3>Recent entries · ${esc(e.site)}</h3><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Product</th><th>Qty</th><th>Unit</th><th>Invoice / Dept</th><th>By</th><th>Note</th><th></th></tr>
 ${list.map(m => `<tr><td>${dmy(m.date)}</td><td>${TL[m.type]}</td><td>${esc(m.item)}</td><td>${m.qty > 0 ? "+" : ""}${num(m.qty, 3)}</td><td>${esc(m.unit)}</td><td>${esc(m.inv || m.dept || "")}</td><td>${esc(m.by)}</td><td>${esc(m.note)}</td><td><button class="btn g s" onclick="delMv('${m.id}')">Del</button></td></tr>`).join("") || `<tr><td colspan="9" class="note">No manual entries yet.</td></tr>`}</table></div></div>`
@@ -1684,7 +2287,7 @@ ${list.map(m => `<tr><td>${dmy(m.date)}</td><td>${TL[m.type]}</td><td>${esc(m.it
             if (e.type === "IN" || e.type === "OPEN") S.cat[e.item.trim()] = seCat();
             S.mv.push({ id: "MV" + Date.now(), type: e.type, date: e.date, site: e.site, item: e.item.trim(), unit: e.unit, qty, rate, inv: e.type === "IN" ? e.inv.trim() : "", exp: e.type === "IN" ? e.exp : "", dept: e.type === "ISSUE" ? e.dept : "", by: e.by.trim(), note });
             save(); toast(e.type === "ISSUE" ? "OUT entry saved" : e.type === "IN" ? "IN entry saved" : e.type === "OPEN" ? "Opening stock saved" : "Adjustment saved");
-            SS = e.site; SE = { ...blankSE(), type: e.type, site: e.site, date: e.date, by: e.by, dept: e.dept }; render()
+            SS = e.site; SE = { ...blankSE(), type: e.type, site: e.site, date: e.date, by: e.by, dept: e.dept }; cur = e.type === "IN" ? "sin" : "sout"; render()
         }
         function delMv(id) { const m = S.mv.find(x => x.id === id); if (!m) return; if (locked(m.date, m.site)) return toast("Month is approved and locked"); S.mv = S.mv.filter(x => x !== m); save(); toast("Entry deleted"); render() }
 
@@ -1745,11 +2348,55 @@ ${one ? lockCard(RS) : ""}`
         }
 
         /* ---------- shell ---------- */
+        const isNavActive = k => {
+            if (k === cur) return true;
+            if (k === "po" && (cur === "poe" || cur === "pod")) return true;
+            if (k === "po" && (cur === "poe" || cur === "pod") && returnTo !== "appr") return true;
+            if (k === "appr" && returnTo === "appr" && (cur === "poe" || cur === "pod")) return true;
+            if (k === "grnbill" && (cur === "grn" || cur === "bill" || cur === "grnbill")) return true;
+            if (k === "grnl" && cur === "grnd") return true;
+            if (k === "sin" && (cur === "sin" || (cur === "sentry" && SE && SE.type === "IN"))) return true;
+            if (k === "sout" && (cur === "sout" || (cur === "sentry" && SE && SE.type === "ISSUE"))) return true;
+            if (k === "inout" && cur === "inout") return true;
+            if (k === "reports" && (cur === "reports" || cur === "stock" || cur === "mend" || cur === "sled")) return true;
+            return false;
+        };
         function render() {
             renderWho();
-            const n = pending(); document.getElementById("nav").innerHTML = NAV.map(([k, l]) => `<button class="${k === cur || (k === "status" && (cur === "pod" || cur === "grnd") && 0) || (k === "po" && (cur === "pod" || cur === "poe")) || (k === "grnl" && cur === "grnd") || (k === "stock" && cur === "sled") ? "on" : ""}" onclick="go('${k}')">${l}${k === "appr" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
-            const m = { dash: dashboardView, stock: stockView, inout: inoutView, sled: ledgerView, sentry: entryView, mend: mendView, grnl: grnListView, po: poList, poe: poForm, pod: podView, pm: pmView, grn: grnView, grnd: grnDetail, bill: billView, status: statusView, tally: tallyView, recon: reconView, vendors: vendView, appr: apprView };
-            document.getElementById("main").innerHTML = (m[cur] || dashboardView)(); window.scrollTo(0, 0)
+            const n = pending();
+            document.getElementById("nav").innerHTML = NAV.map(item => {
+                if (item.section) return `<div class="nav-heading">${esc(item.section)}</div>`;
+                const act = isNavActive(item.k) ? "on" : "";
+                const sub = item.sub ? "nav-sub" : "";
+                const cnt = item.k === "appr" && n ? `<span class="badge">${n}</span>` : "";
+                return `<button class="${act} ${sub}" onclick="go('${item.k}')">${esc(item.l)}${cnt}</button>`;
+            }).join("");
+            const m = {
+                dash: dashboardView,
+                po: poList,
+                poe: poForm,
+                pod: podView,
+                appr: apprView,
+                status: statusView,
+                grnbill: grnBillView,
+                grn: grnBillView,
+                bill: grnBillView,
+                grnl: grnListView,
+                grnd: grnDetail,
+                sin: entryView,
+                sout: entryView,
+                sentry: entryView,
+                inout: inoutView,
+                sled: ledgerView,
+                reports: reportsView,
+                stock: reportsView,
+                mend: reportsView,
+                pm: pmView,
+                vendors: vendView,
+                sites: siteManagementView
+            };
+            document.getElementById("main").innerHTML = (m[cur] || dashboardView)();
+            window.scrollTo(0, 0);
         }
         checkAuthAndDisplay();
     </script>
