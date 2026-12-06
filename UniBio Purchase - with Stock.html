@@ -115,7 +115,7 @@
 
         .app {
             display: grid;
-            grid-template-columns: 230px 1fr;
+            grid-template-columns: 180px 1fr;
             min-height: 100vh
         }
 
@@ -128,7 +128,7 @@
         }
 
         .logo {
-            font: 700 22px Georgia, "Times New Roman", serif;
+            font: 700 18px Georgia, "Times New Roman", serif;
             padding: 0 10px 22px
         }
 
@@ -499,7 +499,7 @@
         }
 
         main {
-            padding: 26px 30px;
+            padding: 22px;
             min-width: 0
         }
 
@@ -739,7 +739,7 @@
             margin-bottom: 18px
         }
 
-        .stat div {
+        .stat > div {
             background: var(--card);
             border: 1px solid var(--line);
             border-radius: 12px;
@@ -752,17 +752,387 @@
             margin-top: 4px
         }
 
-        @media (max-width:800px) {
-            .app {
+        .dashboard h1 {
+            font: 700 22px/1.2 Georgia, "Times New Roman", serif
+        }
+
+        .dashboard .top {
+            align-items: center;
+            margin-bottom: 16px
+        }
+
+        .dashboard > .top {
+            flex-wrap: nowrap
+        }
+
+        .dashboard > .top > div:first-child {
+            min-width: 0;
+            flex: 1
+        }
+
+        .dashboard > .top .sub {
+            overflow: hidden;
+            font-size: 11px;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .dashboard .top .row {
+            gap: 6px
+        }
+
+        .dashboard .top .btn {
+            padding: 6px 8px;
+            font-size: 11px
+        }
+
+        .dashboard .stat {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 16px
+        }
+
+        .dashboard .stat > div {
+            position: relative;
+            overflow: hidden;
+            min-width: 0;
+            min-height: 112px;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, .06)
+        }
+
+        .dashboard .metric-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 6px;
+            margin-bottom: 8px
+        }
+
+        .dashboard .metric-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            border-radius: 8px;
+            background: var(--metric-bg, var(--card-sub));
+            color: var(--metric-color);
+            font-size: 16px
+        }
+
+        .dashboard .metric-trend {
+            padding: 2px 6px;
+            border-radius: 10px;
+            background: var(--metric-bg, var(--card-sub));
+            color: var(--metric-color);
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap
+        }
+
+        .dashboard .metric-label {
+            color: var(--mut);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .35px;
+            line-height: 1.3;
+            text-transform: uppercase
+        }
+
+        .dashboard .metric-value {
+            overflow: hidden;
+            margin-top: 3px;
+            color: var(--tx);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -.3px;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .dashboard .metric-detail {
+            display: block;
+            margin-top: 3px;
+            color: var(--mut);
+            font-size: 10px;
+            line-height: 1.3
+        }
+
+        .dashboard .dashboard-section-title {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 18px 0 9px;
+            font: 700 14px Georgia, "Times New Roman", serif
+        }
+
+        .dashboard .card {
+            padding: 16px;
+            margin-bottom: 14px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, .04)
+        }
+
+        .dashboard .card h3 {
+            color: var(--tx)
+        }
+
+        .dashboard .chart-content {
+            display: grid;
+            grid-template-columns: 88px minmax(0, 1fr);
+            align-items: center;
+            gap: 10px
+        }
+
+        .dashboard .chart-legend {
+            min-width: 0
+        }
+
+        .dashboard .chart-legend-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(127, 127, 127, .08);
+            font-size: 11px
+        }
+
+        .dashboard .chart-legend-row > div:last-child,
+        .dashboard .chart-legend-row > div:last-child span:first-child {
+            flex-shrink: 0;
+            white-space: nowrap
+        }
+
+        .dashboard .chart-card-status {
+            padding: 12px
+        }
+
+        .dashboard .analytics-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr 1.05fr;
+            gap: 12px;
+            margin-bottom: 14px
+        }
+
+        .dashboard .analytics-grid > .card {
+            margin-bottom: 0
+        }
+
+        .dashboard .spend-chart {
+            display: flex;
+            height: 98px;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 3px
+        }
+
+        .dashboard .spend-month {
+            display: flex;
+            min-width: 0;
+            height: 100%;
+            flex: 1;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            color: var(--mut);
+            font-size: 10px
+        }
+
+        .dashboard .spend-bar-wrap {
+            display: flex;
+            width: 100%;
+            height: 74px;
+            align-items: flex-end
+        }
+
+        .dashboard .spend-bar {
+            width: 100%;
+            min-height: 4px;
+            border-radius: 5px 5px 2px 2px;
+            background: linear-gradient(180deg, #e8a063, #c87935);
+            transition: height .2s ease
+        }
+
+        .dashboard .spend-month:last-child .spend-bar {
+            background: linear-gradient(180deg, #58ad78, #2e7d4f)
+        }
+
+        .dashboard .supplier-list {
+            display: grid;
+            gap: 3px
+        }
+
+        .dashboard .supplier-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-width: 0;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(127, 127, 127, .12);
+            font-size: 11px
+        }
+
+        .dashboard .supplier-name {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 7px
+        }
+
+        .dashboard .supplier-name span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .dashboard .supplier-dot {
+            width: 7px;
+            height: 7px;
+            flex: 0 0 7px;
+            border-radius: 50%
+        }
+
+        .dashboard .low-stock-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 14px;
+            padding: 12px 16px;
+            border-left: 3px solid var(--bad)
+        }
+
+        .dashboard .low-stock-message {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 10px
+        }
+
+        .dashboard .low-stock-copy {
+            min-width: 0
+        }
+
+        .dashboard .operations-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 12px
+        }
+
+        .dashboard .operations-grid .card {
+            min-width: 0
+        }
+
+        .dashboard .operations-grid table {
+            min-width: 0;
+            font-size: 11px
+        }
+
+        .dashboard .operations-grid th,
+        .dashboard .operations-grid td {
+            padding: 7px 4px
+        }
+
+        .dashboard .recent-activity {
+            display: grid
+        }
+
+        .dashboard .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(127, 127, 127, .14)
+        }
+
+        .dashboard .activity-icon {
+            display: inline-flex;
+            width: 26px;
+            height: 26px;
+            flex: 0 0 26px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--activity-bg, var(--card-sub));
+            color: var(--activity-color);
+            font-size: 13px
+        }
+
+        .dashboard .activity-copy {
+            min-width: 0;
+            font-size: 11px
+        }
+
+        .dashboard .activity-copy strong {
+            display: block;
+            color: var(--tx);
+            font-size: 12px;
+            line-height: 1.2
+        }
+
+        .dashboard .activity-copy span {
+            display: block;
+            color: var(--mut);
+            font-size: 10px;
+            line-height: 1.3
+        }
+
+        @media (max-width: 900px) {
+            .dashboard .stat {
+                grid-template-columns: repeat(3, minmax(0, 1fr))
+            }
+        }
+
+        @media (max-width: 850px) {
+            .dashboard .analytics-grid,
+            .dashboard .operations-grid {
                 grid-template-columns: 1fr
+            }
+        }
+
+        @media (max-width: 600px) {
+            .dashboard .stat {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .dashboard .low-stock-banner {
+                flex-wrap: wrap
+            }
+
+            .dashboard .low-stock-banner > .btn {
+                margin-left: auto
+            }
+        }
+
+        @media (max-width:800px) {
+            .dashboard > .top {
+                align-items: flex-start
+            }
+
+            .dashboard > .top {
+                flex-wrap: wrap
+            }
+
+            .app {
+                grid-template-columns: minmax(0, 1fr)
             }
 
             aside {
+                min-width: 0;
                 padding: 12px
             }
 
             nav {
                 display: flex;
+                width: 100%;
+                min-width: 0;
                 overflow-x: auto;
                 gap: 4px
             }
@@ -1374,7 +1744,7 @@
         function siteManagementView() {
             return `<div class="top"><div><h1>Site Management</h1><div class="sub">Add sites and maintain addresses used in purchase order PDFs.</div></div></div>
 <div class="card"><h3>Add Site</h3><div class="grid">${f("Site name", inp(siteDraft.name, `placeholder="Enter site name" oninput="siteDraft.name=this.value"`))}${f("Address", `<textarea rows="3" placeholder="Enter complete address" oninput="siteDraft.address=this.value">${esc(siteDraft.address)}</textarea>`)}</div><div class="row" style="margin-top:12px"><button class="btn ok" onclick="addManagedSite()">Add Site</button></div></div>
-<div class="card"><h3>Import / Update from Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Site Management workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="siteImportFile(this)"></label></div><div class="note">Update <b>Site_Management.xlsx</b> manually, then refresh the page while hosted or import the workbook here.</div></div>
+<div class="card"><h3>Import / Export Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Site Management workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="siteImportFile(this)"></label><button class="btn g" onclick="exportSiteWorkbook()">Download current site list</button></div><div class="note">Download the current sites and addresses to Excel. To update the hosted workbook, replace <b>Site_Management.xlsx</b> with the downloaded file.</div></div>
 <div class="card"><div class="tw"><table><tr><th>Site / Destination</th><th>Address</th><th></th></tr>${SHIP.map((site, i) => `<tr><td>${esc(site)}</td><td><textarea rows="3" placeholder="Enter complete address" oninput="saveSiteAddress(SHIP[${i}],this.value)" onchange="save();toast('Site address saved')">${esc(siteAddress(site))}</textarea></td><td>${S.customSites.includes(site) ? `<button class="btn g s" onclick="deleteManagedSite(SHIP[${i}])">Delete</button>` : ""}</td></tr>`).join("")}</table></div></div>
 <div class="note">The PO PDF uses the selected Site as the From address, Shipping To as the delivery address, and the supplier's saved Vendor List address in the To section.</div>`
         }
@@ -1403,15 +1773,15 @@
                 const name = String(row[siteIndex] || "").trim();
                 const address = String(row[addressIndex] || "").trim();
                 if (!name) return;
-                const existing = SITES.find(site => site[1].toLower() === name.toLower());
+                const existing = SITES.find(site => site[0].toLowerCase() === name.toLowerCase() || site[1].toLowerCase() === name.toLowerCase());
                 if (!existing) {
                     SITES.push(["custom:" + name, name]);
-                    S.customSites.push(name);
-                    SHIP.push(name);
-                    SITEN.push(name);
+                    if (!S.customSites.includes(name)) S.customSites.push(name);
                     S.pr["custom:" + name] = {};
                     added++;
                 }
+                if (!SHIP.includes(name)) SHIP.push(name);
+                if (!SITEN.includes(name)) SITEN.push(name);
                 if (address) {
                     if (S.siteAddresses[name] !== address) updated++;
                     S.siteAddresses[name] = address;
@@ -1420,6 +1790,19 @@
             save();
             render();
             if (!silent) toast(`Site import complete: ${added} added, ${updated} addresses updated`);
+        }
+        function exportSiteWorkbook() {
+            if (typeof XLSX === "undefined") return toast("Excel writer could not load. Check your internet connection.");
+            try {
+                const workbook = XLSX.utils.book_new();
+                const rows = [["Site", "Address"], ...SHIP.map(name => [name, siteAddress(name)])];
+                XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Sheet1");
+                XLSX.writeFile(workbook, "Site_Management.xlsx");
+                toast("Downloaded Site_Management.xlsx");
+            } catch (error) {
+                console.error(error);
+                toast("Could not export the site workbook");
+            }
         }
         async function siteSyncWorkbookFile() {
             if (typeof XLSX === "undefined") return;
@@ -1482,8 +1865,11 @@
         }
         const dmy = (d, s = "/") => d.split("-").reverse().join(s);
         const blankRow = () => ({ dept: "WATER SECTION", item: "", qty: "", unit: "Kg", rate: 0, gst: 0 });
-        const blankPO = () => ({ id: null, date: today(), site: (currentUser && currentUser.site && SITEN.includes(currentUser.site) ? currentUser.site : SITES[0][1]), vendor: "", ship: (currentUser && currentUser.site && SITEN.includes(currentUser.site) ? currentUser.site : SITES[0][1]), items: [blankRow()] });
-        const prod = d => ((S.pr[siteKey(d.site)] || {})[d.vendor] || []);
+        const NEW_PO_SITE = "Unibio (India) Hatcheries Pvt Ltd";
+        const defaultPOShip = () => currentUser && currentUser.site && SITEN.includes(currentUser.site) ? currentUser.site : NEW_PO_SITE;
+        const blankPO = () => ({ id: null, date: today(), site: NEW_PO_SITE, vendor: "", ship: defaultPOShip(), items: [blankRow()] });
+        const productSiteKey = site => site === "MAS Aqua Techniks" || site === "MAS Aqua Techniks - Nellore" ? "MAS NLR" : siteKey(site);
+        const prod = d => ((S.pr[productSiteKey(d.ship)] || {})[d.vendor] || []);
         const unitOf = p => { const m = (p || "").toLowerCase(); return /litre/.test(m) ? "Litre" : /ml/.test(m) ? "ml" : /kg/.test(m) ? "Kg" : /g\b/.test(m) ? "g" : "Nos" };
         D = blankPO();
         function editPO(id, destination = "po") {
@@ -1501,18 +1887,18 @@
             render();
         }
         function poForm() {
-            const d = D, sup = Object.keys(S.pr[siteKey(d.site)] || {}), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
+            const d = D, sup = Object.keys(S.pr[productSiteKey(d.ship)] || {}), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
             const isFromAppr = returnTo === "appr";
-            return `<div class="top"><div><h1>${d.id ? "Edit PO " + d.id : "Purchase Order Entry"}</h1><div class="sub">${isFromAppr ? "Editing pending PO before approval · Update any missed fields or add line items, then click SAVE to return to Approvals." : "Prices come from the site and supplier price list; you can still edit them."}</div></div>
+            return `<div class="top"><div><h1>${d.id ? "Edit PO " + d.id : "Purchase Order Entry"}</h1><div class="sub">${isFromAppr ? "Editing pending PO before approval · Update any missed fields or add line items, then click SAVE to return to Approvals." : "Suppliers and prices come from the selected Shipping To site's Product Master; you can still edit them."}</div></div>
 <div class="row">
     ${isFromAppr ? `<button class="btn g" onclick="go('appr')">← Back to Approvals</button>` : `<button class="btn g" onclick="go('po')">Cancel</button>`}
     <button class="btn ok" onclick="sendPO()">SAVE</button>
 </div></div>
 <div class="card"><div class="grid">
 ${f("Date", `<input type="date" value="${d.date}" oninput="D.date=this.value">`)}
-${f("Site", `<select onchange="D.site=this.value;D.vendor='';D.items=[blankRow()];render()">${opt(SITES.map(s => s[1]), d.site)}</select>`)}
+${f("Site", `<select disabled><option selected>${esc(d.site)}</option></select>`)}
 ${f("Supplier", `<select onchange="D.vendor=this.value;D.items=[blankRow()];render()"><option value="">-- Select Supplier --</option>${opt(sup, d.vendor)}${d.vendor && !sup.includes(d.vendor) ? `<option selected>${esc(d.vendor)}</option>` : ""}</select>`)}
-${f("Shipping To", `<select onchange="D.ship=this.value">${opt(SHIP, d.ship)}</select>`)}</div></div>
+${f("Shipping To", `<select onchange="D.ship=this.value;D.vendor='';D.items=[blankRow()];render()">${opt(SHIP, d.ship)}</select>`)}</div></div>
 <div class="card"><div class="tw"><table><tr><th>Department</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>GST %</th><th>GST Amount</th><th>Total</th></tr>
 ${d.items.map((it, i) => `<tr><td>${inp(it.dept, `oninput="D.items[${i}].dept=this.value"`)}</td><td><select onchange="pickP(${i},this.value)"><option value="">-- Product --</option>${it.item && !prod(d).some(p => p[0] === it.item) ? `<option value="" selected>${esc(it.item)}</option>` : ""}${prod(d).map((p, k) => `<option value="${k}" ${p[0] === it.item ? "selected" : ""}>${esc(p[0])} (${esc(p[1])})</option>`).join("")}</select></td><td><input type="number" min="0" value="${it.qty}" oninput="U(${i},'qty',+this.value)"></td><td><select onchange="U(${i},'unit',this.value)">${opt(["Kg", "g", "Litre", "ml", "Nos"], it.unit)}</select></td><td><input type="number" min="0" step="any" value="${it.rate}" oninput="U(${i},'rate',+this.value)"></td><td><input type="number" min="0" max="100" step="0.01" value="${it.gst || 0}" oninput="U(${i},'gst',+this.value)"></td><td id="g${i}">${inr(gstAmount(it))}</td><td id="a${i}">${inr(lineTotal(it))}</td></tr>`).join("")}
 <tr class="tot"><td colspan="5">Subtotal</td><td></td><td></td><td id="subtotal">${inr(subtotal(d))}</td></tr>
@@ -1520,7 +1906,7 @@ ${d.items.map((it, i) => `<tr><td>${inp(it.dept, `oninput="D.items[${i}].dept=th
 <tr class="tot"><td colspan="5">Grand Total</td><td></td><td></td><td id="tot">${inr(total(d))}</td></tr></table></div>
 <div class="row" style="margin-top:10px"><button class="btn g" onclick="D.items.push(blankRow());render()">+ Add Row</button><button class="btn g" onclick="if(D.items.length>1){D.items.pop();render()}">- Delete Row</button></div></div>`}
         function U(i, k, v) { D.items[i][k] = v; const t = D.items[i]; document.getElementById("g" + i).textContent = inr(gstAmount(t)); document.getElementById("a" + i).textContent = inr(lineTotal(t)); document.getElementById("subtotal").textContent = inr(subtotal(D)); document.getElementById("gsttot").textContent = inr(gstTotal(D)); document.getElementById("tot").textContent = inr(total(D)) }
-        function pickP(i, k) { const p = prod(D)[k]; if (!p) return; D.items[i] = { ...D.items[i], item: p[0], unit: unitOf(p[1]), rate: p[2] }; render() }
+        function pickP(i, k) { const p = prod(D)[k]; if (!p) return; D.items[i] = { ...D.items[i], item: p[0], unit: unitOf(p[1]), rate: p[2], gst: p[3] || 0 }; render() }
         function sendPO() {
             if (!D.vendor) return toast("Select a supplier"); if (!D.items.every(i => i.item && i.qty > 0)) return toast("Choose product and quantity on every row");
             if (D.items.some(i => !Number.isFinite(Number(i.gst)) || Number(i.gst) < 0 || Number(i.gst) > 100)) return toast("GST must be between 0% and 100%");
@@ -1593,11 +1979,17 @@ ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input 
             if (G.id) {
                 const g = grn(G.id); if (!g) return toast("GRN not found");
                 Object.assign(g, { po: G.po, date: G.date, by: G.by, items: JSON.parse(JSON.stringify(G.items)) });
+                syncGRNStock(g);
                 save(); toast("GRN updated");
             } else {
-                S.grns.push({ id: "GRN-" + G.po, po: G.po, date: G.date, by: G.by, items: G.items }); save(); toast("GRN submitted");
+                const g = { id: "GRN-" + G.po, po: G.po, date: G.date, by: G.by, items: G.items };
+                S.grns.push(g);
+                syncGRNStock(g);
+                save(); toast("GRN submitted");
             }
-            G = null; cur = "grnl"; mon = null; render()
+            SS = stockSite(gp);
+            SE = { ...blankSE(), type: "IN", site: SS, date: G.date, by: G.by };
+            G = null; cur = "sin"; mon = null; render()
         }
         function editGRN(id) {
             const g = grn(id); if (!g) return;
@@ -1613,6 +2005,7 @@ ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input 
             if (S.bills.some(b => b.grn === id)) return toast("Cannot delete: a bill is linked to this GRN");
             if (!confirm("Delete " + id + "?")) return;
             S.grns = S.grns.filter(x => x.id !== id);
+            S.mv = S.mv.filter(m => m.source !== "GRN" || m.grn !== id);
             save();
             toast("GRN deleted");
             render();
@@ -1676,6 +2069,8 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
 
         /* ---------- Dashboard & Charts ---------- */
         function makeDonutChart(title, sub, data, centerLabel, centerSub) {
+            const chartClass = title === "PO Status Breakdown" ? "status" : title === "Spend by Supplier" ? "supplier" : "standard";
+            const chartSize = chartClass === "status" ? 88 : 112;
             const total = data.reduce((a, b) => a + (b.val || 0), 0);
             const r = 38;
             const circ = 2 * Math.PI * r;
@@ -1695,39 +2090,38 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
             }).join("") : `<circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="14"></circle>`;
 
             const legendItems = (data.length > 0 ? data : [{ label: "No data", val: 0, color: "var(--mut)", display: "0" }]).map(d => {
-                const pct = total > 0 ? ((d.val / total) * 100).toFixed(1) + "%" : "0%";
                 return `
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; padding:5px 0; border-bottom:1px solid rgba(127,127,127,0.08);">
+                <div class="chart-legend-row">
                     <div style="display:flex; align-items:center; gap:8px; min-width:0;">
                         <span style="width:10px; height:10px; border-radius:50%; background:${d.color}; flex-shrink:0;"></span>
                         <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;" title="${esc(d.label)}">${esc(d.label)}</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:6px; font-weight:600;">
                         <span>${d.display || d.val}</span>
-                        <span style="font-size:11px; color:var(--mut); width:42px; text-align:right;">${pct}</span>
                     </div>
                 </div>`;
             }).join("");
 
             return `
-            <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
+            <div class="card chart-card-${chartClass}" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
                 <div>
                     <h3 style="margin:0 0 3px; font-size:14px; color:var(--tx);">${title}</h3>
-                    <div class="sub" style="font-size:11px; margin-bottom:14px;">${sub}</div>
-                    
-                    <div style="position:relative; width:150px; height:150px; margin:0 auto 14px;">
-                        <svg viewBox="0 0 100 100" width="150" height="150" style="transform: rotate(-90deg); display:block;">
+                    <div class="sub" style="font-size:11px; margin-bottom:10px;">${sub}</div>
+
+                    <div class="chart-content">
+                    <div style="position:relative; width:${chartSize}px; height:${chartSize}px; margin:0 auto;">
+                        <svg viewBox="0 0 100 100" width="${chartSize}" height="${chartSize}" style="transform: rotate(-90deg); display:block;">
                             ${slices}
                         </svg>
                         <div style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; text-align:center;">
-                            <div style="font-size:14px; font-weight:700; line-height:1.1; max-width:85px; word-break:break-word;">${centerLabel}</div>
+                            <div style="font-size:14px; font-weight:700; line-height:1.1; max-width:${chartSize - 20}px; word-break:break-word;">${centerLabel}</div>
                             ${centerSub ? `<div style="font-size:10px; color:var(--mut); margin-top:2px;">${centerSub}</div>` : ""}
                         </div>
                     </div>
-                </div>
-
-                <div style="margin-top:auto; padding-top:4px;">
+                    <div class="chart-legend">
                     ${legendItems}
+                    </div>
+                    </div>
                 </div>
             </div>`;
         }
@@ -1748,13 +2142,10 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
             // Stock valuation across all sites
             let totalStockVal = 0;
             let totalItemsCount = 0;
-            let totalLowStockCount = 0;
-            const siteSummaries = SITEN.map(s => {
+            SITEN.forEach(s => {
                 const sc = stockCalc(s, SM);
                 totalStockVal += sc.T.cv;
                 totalItemsCount += sc.T.n;
-                totalLowStockCount += sc.T.low;
-                return { site: s, calc: sc };
             });
 
             // Low stock items across all sites
@@ -1769,7 +2160,7 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
             });
 
             // Recent POs (up to 5, latest first)
-            const recentPos = allPos.slice().reverse().slice(0, 5);
+            const recentPos = allPos.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
             const grnAwaitingBill = allGrns.filter(g => !allBills.some(b => b.grn === g.id)).length;
 
             // Chart 1: PO Status Breakdown
@@ -1779,16 +2170,13 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
                 { label: "Rejected", val: rejPos.length, color: "#ef4444", display: rejPos.length + " POs" }
             ];
 
-            // Chart 2: Stock Valuation by Site
-            const siteColors = ["#2563eb", "#8b5cf6", "#059669", "#f97316", "#06b6d4"];
-            const siteStockData = siteSummaries.map(({ site, calc }, idx) => ({
-                label: siteKey(site),
-                val: Math.max(0, calc.T.cv),
-                display: inr(calc.T.cv),
-                color: siteColors[idx % siteColors.length]
-            }));
-
-            // Chart 3: Purchase Spend by Supplier
+            // Supplier spend
+            const compactInr = value => {
+                if (Math.abs(value) >= 10000000) return "₹" + (value / 10000000).toFixed(1) + "Cr";
+                if (Math.abs(value) >= 100000) return "₹" + (value / 100000).toFixed(1) + "L";
+                if (Math.abs(value) >= 1000) return "₹" + (value / 1000).toFixed(1) + "K";
+                return inr(value);
+            };
             const spendByVendor = {};
             allPos.forEach(p => {
                 spendByVendor[p.vendor] = (spendByVendor[p.vendor] || 0) + total(p);
@@ -1797,11 +2185,83 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
             const vendorData = Object.keys(spendByVendor).map((v, i) => ({
                 label: v,
                 val: spendByVendor[v],
-                display: inr(spendByVendor[v]),
+                display: compactInr(spendByVendor[v]),
                 color: vendorColors[i % vendorColors.length]
-            }));
+            })).sort((a, b) => b.val - a.val);
+            const topVendors = vendorData.slice(0, 5);
+            if (vendorData.length > 5) {
+                const otherSpend = vendorData.slice(5).reduce((sum, vendor) => sum + vendor.val, 0);
+                topVendors.push({
+                    label: "Others",
+                    val: otherSpend,
+                    display: compactInr(otherSpend),
+                    color: vendorColors[4]
+                });
+            }
 
-            return `<div class="top">
+            const now = new Date();
+            const spendMonths = Array.from({ length: 6 }, (_, index) => {
+                const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+                const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+                const value = allPos.filter(p => p.date.slice(0, 7) === key).reduce((sum, p) => sum + total(p), 0);
+                return { label: MN[date.getMonth()], key, value };
+            });
+            const maxSpend = Math.max(1, ...spendMonths.map(month => month.value));
+            const daysSince = date => {
+                const dateValue = new Date(date + "T00:00:00");
+                const todayValue = new Date(today() + "T00:00:00");
+                const days = Math.floor((todayValue - dateValue) / 86400000);
+                return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days + " days ago";
+            };
+            const recentActivity = [
+                ...allPos.map(p => ({
+                    date: p.date,
+                    title: `PO #${p.id} ${p.status === "Pending" ? "awaiting approval" : p.status.toLowerCase()}`,
+                    detail: `${p.vendor} · ${daysSince(p.date)}`,
+                    icon: p.status === "Approved" ? "✓" : p.status === "Rejected" ? "×" : "◷",
+                    color: p.status === "Approved" ? "var(--ok)" : p.status === "Rejected" ? "var(--bad)" : "var(--warn)",
+                    bg: p.status === "Approved" ? "rgba(63,157,104,.14)" : p.status === "Rejected" ? "rgba(212,98,62,.14)" : "rgba(217,164,65,.16)"
+                })),
+                ...allGrns.map(g => ({
+                    date: g.date,
+                    title: `GRN #${g.po} received`,
+                    detail: `${g.by || "Store In-charge"} · ${daysSince(g.date)}`,
+                    icon: "✓",
+                    color: "var(--ok)",
+                    bg: "rgba(63,157,104,.14)"
+                })),
+                ...allBills.map(b => ({
+                    date: b.date,
+                    title: `Bill logged for PO #${b.po}`,
+                    detail: `${b.vendor} · ${daysSince(b.date)}`,
+                    icon: "▤",
+                    color: "var(--blue, #6488e8)",
+                    bg: "rgba(100,136,232,.14)"
+                })),
+                ...(S.mv || []).filter(m => m.type === "IN" || m.type === "ISSUE").map(m => ({
+                    date: m.date,
+                    title: `Stock ${m.type === "IN" ? "IN" : "OUT"} logged · ${siteKey(m.site)}`,
+                    detail: `${m.by || "Store In-charge"} · ${daysSince(m.date)}`,
+                    icon: m.type === "IN" ? "⬡" : "×",
+                    color: m.type === "IN" ? "var(--blue, #6488e8)" : "var(--bad)",
+                    bg: m.type === "IN" ? "rgba(100,136,232,.14)" : "rgba(212,98,62,.14)"
+                }))
+            ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+
+            const metrics = [
+                { label: "Total PO Value", value: compactInr(totalPoVal), detail: `${allPos.length} orders`, icon: "▣", color: "#c47a38", bg: "rgba(196,122,56,.14)", tag: "POs" },
+                { label: "Approved POs", value: apprPos.length, detail: `${awaitingGrn.length} awaiting delivery`, icon: "✓", color: "var(--ok)", bg: "rgba(63,157,104,.14)", tag: "Ready" },
+                { label: "Stock Valuation", value: compactInr(totalStockVal), detail: `${totalItemsCount} active stock items`, icon: "⬡", color: "#6488e8", bg: "rgba(100,136,232,.14)", tag: "Items" },
+                { label: "Pending Approvals", value: pendCount, detail: `${pendPos.length} POs · ${S.vendors.filter(v => !v.ok && !v.rej).length} vendors`, icon: "◷", color: "var(--warn)", bg: "rgba(217,164,65,.16)", tag: "Open" },
+                { label: "GRN Receipts", value: allGrns.length, detail: `${grnAwaitingBill} awaiting bill log`, icon: "☑", color: "#8b6bd6", bg: "rgba(139,107,214,.14)", tag: "Logged" },
+                { label: "Low Stock Alerts", value: lowStockItems.length, detail: lowStockItems.length ? "Reorder needed" : "Healthy levels", icon: "⚠", color: "var(--bad)", bg: "rgba(212,98,62,.14)", tag: "Review" }
+            ];
+            const lowStockPreview = [...new Set(lowStockItems.slice(0, 3).map(item => item.item))];
+            const lowStockDescription = lowStockPreview.join(", ") +
+                (lowStockItems.length > lowStockPreview.length ? ` + ${lowStockItems.length - lowStockPreview.length} more need replenishment` : " need replenishment");
+
+            return `<div class="dashboard">
+<div class="top">
     <div>
         <h1>Dashboard</h1>
         <div class="sub">Welcome back, ${esc(currentUser ? currentUser.name : "Staff")} · Operational &amp; Visual Analytics Overview</div>
@@ -1815,196 +2275,127 @@ ${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g
     </div>
 </div>
 
-<!-- Key Stat Counters -->
 <div class="stat">
-    <div>
-        Total PO Value
-        <b>${inr(totalPoVal)}</b>
-        <span style="font-size:11px;color:var(--mut);">${allPos.length} Total Orders</span>
-    </div>
-    <div>
-        Approved POs
-        <b style="color:var(--ok);">${apprPos.length}</b>
-        <span style="font-size:11px;color:var(--mut);">${awaitingGrn.length} Awaiting Delivery</span>
-    </div>
-    <div>
-        Stock Valuation
-        <b>${inr(totalStockVal)}</b>
-        <span style="font-size:11px;color:var(--mut);">${totalItemsCount} Active Stock Items</span>
-    </div>
-    <div>
-        Pending Approvals
-        <b style="${pendCount ? "color:var(--warn);" : "color:var(--ok);"}">${pendCount}</b>
-        <span style="font-size:11px;color:var(--mut);">${pendPos.length} POs · ${S.vendors.filter(v => !v.ok && !v.rej).length} Vendors</span>
-    </div>
-    <div>
-        GRN Receipts
-        <b>${allGrns.length}</b>
-        <span style="font-size:11px;color:var(--mut);">${grnAwaitingBill} Awaiting Bill Log</span>
-    </div>
-    <div>
-        Low Stock Alerts
-        <b style="${totalLowStockCount ? "color:var(--bad);" : "color:var(--ok);"}">${totalLowStockCount}</b>
-        <span style="font-size:11px;color:var(--mut);">${totalLowStockCount ? "Reorder needed" : "Healthy levels"}</span>
-    </div>
+    ${metrics.map(metric => `<div>
+        <div class="metric-heading">
+            <span class="metric-icon" style="--metric-color:${metric.color};--metric-bg:${metric.bg}" aria-hidden="true">${metric.icon}</span>
+            <span class="metric-trend" style="--metric-color:${metric.color};--metric-bg:${metric.bg}">${metric.tag}</span>
+        </div>
+        <div class="metric-label">${metric.label}</div>
+        <div class="metric-value" title="${metric.value}">${metric.value}</div>
+        <span class="metric-detail">${metric.detail}</span>
+    </div>`).join("")}
 </div>
 
-<!-- Interactive Pie / Donut Charts Section -->
-<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-bottom:18px;">
-    ${makeDonutChart("PO Status Breakdown", "Orders by approval stage", poStatusData, allPos.length + " POs", "Total Orders")}
-    ${makeDonutChart("Stock Value by Facility", "Live closing valuation", siteStockData, inr(totalStockVal), "All Sites")}
-    ${makeDonutChart("Spend by Supplier", "Order value distribution", vendorData, inr(totalPoVal), "Total Spend")}
-</div>
-
-${awaitingGrn.length ? `
-<div class="card" style="border-left:4px solid var(--warn);">
-    <div class="top" style="margin-bottom:10px;">
-        <div>
-            <h3 style="margin:0;color:var(--tx);font-size:15px;">📦 Approved Purchase Orders Awaiting Delivery (${awaitingGrn.length})</h3>
-            <div class="sub" style="font-size:12px;">These POs are approved by Hatchery Manager and ready for goods receipt note (GRN) generation upon arrival.</div>
+<div class="dashboard-section-title"><span style="color:var(--acc)">▥</span> Visual Analytics <span class="sub" style="margin-left:auto;font-size:11px;font-weight:600">Last 6 months</span></div>
+<div class="analytics-grid">
+    <div class="card">
+        <h3 style="margin-bottom:2px;color:var(--tx)">Monthly Purchase Spend</h3>
+        <div class="sub" style="font-size:11px;margin-bottom:10px">PO value trend, last 6 months</div>
+        <div class="spend-chart" role="img" aria-label="Monthly purchase spend for the last six months">
+            ${spendMonths.map(month => {
+                const height = month.value ? Math.max(6, Math.round(month.value / maxSpend * 88)) : 4;
+                return `<div class="spend-month" title="${month.label}: ${inr(month.value)}">
+                    <div class="spend-bar-wrap"><div class="spend-bar" style="height:${height}px"></div></div>
+                    <span>${month.label}</span>
+                </div>`;
+            }).join("")}
         </div>
     </div>
-    <div class="tw">
-        <table>
-            <tr>
-                <th>PO No</th>
-                <th>Date</th>
-                <th>Supplier</th>
-                <th>Ship To</th>
-                <th>PO Value</th>
-                <th>Action</th>
-            </tr>
-            ${awaitingGrn.slice(0, 5).map(p => `<tr>
-                <td><b>${p.id}</b></td>
-                <td>${dmy(p.date)}</td>
-                <td>${esc(p.vendor)}</td>
-                <td>${esc(p.ship)}</td>
-                <td>${inr(total(p))}</td>
-                <td>
-                    <button class="btn g s" onclick="editPO('${p.id}','po')">Edit PO</button>
-                    <button class="btn ok s" onclick="recv('${p.id}')">Receive (GRN)</button>
-                    <button class="btn g s" onclick="go('pod','${p.id}')">View PO</button>
-                </td>
-            </tr>`).join("")}
-        </table>
+    ${makeDonutChart("PO Status Breakdown", "Orders by approval stage", poStatusData, allPos.length + " POs", "Total Orders")}
+    <div class="card">
+        <h3 style="margin-bottom:2px;color:var(--tx)">Top Suppliers by Spend</h3>
+        <div class="sub" style="font-size:11px;margin-bottom:8px">Share of total order value</div>
+        <div class="supplier-list">
+            ${topVendors.map(vendor => `<div class="supplier-row">
+                <span class="supplier-name"><span class="supplier-dot" style="background:${vendor.color}"></span><span title="${esc(vendor.label)}">${esc(vendor.label)}</span></span>
+                <strong>${vendor.display}</strong>
+            </div>`).join("") || `<div class="note">No supplier spend recorded.</div>`}
+        </div>
     </div>
+</div>
+
+${lowStockItems.length ? `<div class="card low-stock-banner">
+    <div class="low-stock-message">
+        <span class="activity-icon" style="--activity-color:var(--bad);--activity-bg:rgba(212,98,62,.14)" aria-hidden="true">⚠</span>
+        <div class="low-stock-copy">
+            <strong>${lowStockItems.length} items are at or below reorder level</strong>
+            <div class="sub" style="font-size:11px">${esc(lowStockDescription)}</div>
+        </div>
+    </div>
+    <button class="btn ok s" onclick="go('stock')">Stock Register &rarr;</button>
 </div>` : ""}
 
-<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:18px;">
+<div class="dashboard-section-title"><span style="color:var(--acc)">☑</span> Operational Overview</div>
+<div class="operations-grid">
     <div class="card">
-        <div class="top" style="margin-bottom:10px;">
-            <h3 style="margin:0;">Recent Purchase Orders</h3>
-            <button class="btn g s" onclick="go('po')">View All &rarr;</button>
+        <div class="top" style="align-items:center;margin-bottom:8px">
+            <h3 style="margin:0;color:var(--tx)">Recent Purchase Orders</h3>
+            <button class="link" onclick="go('po')">View All &rarr;</button>
         </div>
         <div class="tw">
             <table>
-                <tr>
-                    <th>PO #</th>
-                    <th>Supplier</th>
-                    <th>Site</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th></th>
-                </tr>
+                <tr><th>PO #</th><th>Supplier</th><th>Site</th><th>Amount</th><th>Status</th></tr>
                 ${recentPos.map(p => `<tr>
-                    <td><b>${p.id}</b></td>
+                    <td><button class="link" onclick="go('pod','${p.id}')">${esc(p.id)}</button></td>
                     <td>${esc(p.vendor)}</td>
                     <td>${esc(siteKey(p.site))}</td>
                     <td>${inr(total(p))}</td>
                     <td>${pill(p.status)}</td>
-                    <td><button class="btn g s" onclick="go('pod','${p.id}')">View</button></td>
-                </tr>`).join("") || `<tr><td colspan="6" class="note">No purchase orders found.</td></tr>`}
+                </tr>`).join("") || `<tr><td colspan="5" class="note">No purchase orders found.</td></tr>`}
             </table>
         </div>
     </div>
-
     <div class="card">
-        <div class="top" style="margin-bottom:10px;">
-            <h3 style="margin:0;">Site Inventory Valuation</h3>
-            <button class="btn g s" onclick="go('mend')">Month-End Report &rarr;</button>
-        </div>
-        <div class="tw">
-            <table>
-                <tr>
-                    <th>Site</th>
-                    <th>Closing Stock</th>
-                    <th>Items</th>
-                    <th>Low/Out</th>
-                    <th>Status</th>
-                    <th></th>
-                </tr>
-                ${siteSummaries.map(({ site, calc }) => `<tr>
-                    <td><b>${esc(siteKey(site))}</b></td>
-                    <td>${inr(calc.T.cv)}</td>
-                    <td>${calc.T.n}</td>
-                    <td>${calc.T.low ? `<span class="pill bad">${calc.T.low}</span>` : `<span class="pill ok">0</span>`}</td>
-                    <td>${isLocked(site, SM) ? '<span class="pill ok">Locked</span>' : '<span class="pill warn">Active</span>'}</td>
-                    <td><button class="btn g s" onclick="SS='${site}';go('stock')">Register</button></td>
-                </tr>`).join("")}
-            </table>
+        <h3 style="margin-bottom:4px;color:var(--tx)">Recent Activity</h3>
+        <div class="recent-activity">
+            ${recentActivity.map(item => `<div class="activity-item">
+                <span class="activity-icon" style="--activity-color:${item.color};--activity-bg:${item.bg}" aria-hidden="true">${item.icon}</span>
+                <div class="activity-copy"><strong>${esc(item.title)}</strong><span>${esc(item.detail)}</span></div>
+            </div>`).join("") || `<div class="note">No recent activity.</div>`}
         </div>
     </div>
 </div>
-
-${lowStockItems.length ? `
-<div class="card" style="margin-top:18px;border-left:4px solid var(--bad);">
-    <div class="top" style="margin-bottom:10px;">
-        <div>
-            <h3 style="margin:0;color:var(--bad);">⚠️ Low Stock Reorder Alerts (${lowStockItems.length})</h3>
-            <div class="sub" style="font-size:12px;">Items at or below minimum threshold requiring replenishment</div>
-        </div>
-        <button class="btn g s" onclick="go('stock')">Stock Register &rarr;</button>
-    </div>
-    <div class="tw">
-        <table>
-            <tr>
-                <th>Site</th>
-                <th>Item Name</th>
-                <th>Category</th>
-                <th>Current Stock</th>
-                <th>Min Level</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
-            ${lowStockItems.slice(0, 6).map(it => `<tr>
-                <td>${esc(siteKey(it.site))}</td>
-                <td><b>${esc(it.item)}</b></td>
-                <td>${esc(it.cat || "—")}</td>
-                <td style="color:var(--bad);font-weight:600;">${it.cq} ${esc(it.unit)}</td>
-                <td>${it.min || "—"} ${esc(it.unit)}</td>
-                <td>${stPill(it.st)}</td>
-                <td><button class="btn ok s" onclick="D=blankPO();D.site='${it.site}';D.items=[{dept:'WATER SECTION',item:'${esc(it.item)}',qty:'',unit:'${esc(it.unit)}',rate:0}];cur='poe';render();">Order Item</button></td>
-            </tr>`).join("")}
-        </table>
-    </div>
-</div>` : ""}
-`;
+</div>`;
         }
         /* ---------- Product Master ---------- */
-        let PM = { site: SITES[0][1], sup: "", nsup: "", name: "", pack: "", price: "", flt: "" };
+        let PM = { site: SITES[0][1], sup: "", nsup: "", name: "", pack: "", price: "", gst: "", flt: "" };
         function pmView() {
             const k = siteKey(PM.site), m = S.pr[k], sups = Object.keys(m), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
             const rows = []; sups.forEach((su, si) => { if (PM.flt && PM.flt !== su) return; m[su].forEach((p, pi) => rows.push([si, pi, su, p])) });
             return `<div class="top"><div><h1>Product Master</h1><div class="sub">Products and prices per site and supplier. These feed the PO entry form.</div></div></div>
-<div class="card"><h3>Import / Update from Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Product Master workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="pmImportFile(this)"></label></div><div class="note">Update <b>Product_Master_All_Sites.xlsx</b> manually, then refresh the page while hosted or import the workbook here. Sheet names must match site names. Existing products are updated; missing products are added.</div></div>
+<div class="card"><h3>Import / Export Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Product Master workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="pmImportFile(this)"></label><button class="btn g" onclick="exportProductWorkbook()">Download current product master</button></div><div class="note">GST amounts in Excel are converted to GST percentages using GST amount ÷ unit price × 100. Missing prices or GST can be entered below. Replace <b>Product_Master_All_Sites.xlsx</b> with the downloaded workbook if you want it to load automatically on refresh.</div></div>
 <div class="card"><h3>Add New Product</h3><div class="grid">
 ${f("Site", `<select onchange="PM.site=this.value;PM.sup='';PM.flt='';render()">${opt(SITES.map(s => s[1]), PM.site)}</select>`)}
 ${f("Supplier", `<select onchange="PM.sup=this.value;render()"><option value="">-- Select Supplier --</option>${opt(sups, PM.sup)}<option value="__new" ${PM.sup === "__new" ? "selected" : ""}>+ New supplier…</option></select>`)}
 ${PM.sup === "__new" ? f("New supplier name", inp(PM.nsup, `oninput="PM.nsup=this.value"`)) : ""}
 ${f("Product Name", inp(PM.name, `oninput="PM.name=this.value"`))}
 ${f("Pack Size", inp(PM.pack, `placeholder="1 kg" oninput="PM.pack=this.value"`))}
-${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.price}" oninput="PM.price=this.value">`)}</div>
+${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.price}" oninput="PM.price=this.value">`)}
+${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.gst}" oninput="PM.gst=this.value">`)}</div>
 <div class="row" style="margin-top:14px"><button class="btn ok" onclick="pmAdd()">Add Product</button></div></div>
 <div class="card"><h3>Products at ${esc(PM.site)}</h3><div class="row" style="margin-bottom:12px"><select style="max-width:320px" onchange="PM.flt=this.value;render()"><option value="">All suppliers</option>${opt(sups, PM.flt)}</select></div>
-<div class="tw"><table><tr><th>Supplier</th><th>Product</th><th>Pack</th><th>Unit Price (₹)</th><th></th></tr>${rows.map(r => `<tr><td>${esc(r[2])}</td><td>${esc(r[3][0])}</td><td>${esc(r[3][1])}</td><td><input type="number" min="0" step="any" value="${r[3][2]}" onchange="pmPrice(${r[0]},${r[1]},+this.value)"></td><td><button class="btn g s" onclick="pmDel(${r[0]},${r[1]})">Del</button></td></tr>`).join("") || `<tr><td colspan="5" class="note">No products.</td></tr>`}</table></div><div class="note">Price edits apply to new POs only; existing POs keep the price they were created with.</div></div>`
+<div class="tw"><table><tr><th>Supplier</th><th>Product</th><th>Pack</th><th>Unit Price (₹)</th><th>GST (%)</th><th></th></tr>${rows.map(r => `<tr><td>${esc(r[2])}</td><td>${esc(r[3][0])}</td><td>${esc(r[3][1])}</td><td><input type="number" min="0" step="any" value="${r[3][2] || ""}" onchange="pmPrice(${r[0]},${r[1]},this.value)"></td><td><input type="number" min="0" max="100" step="0.01" value="${r[3][3] || ""}" onchange="pmGst(${r[0]},${r[1]},this.value)"></td><td><button class="btn g s" onclick="pmDel(${r[0]},${r[1]})">Del</button></td></tr>`).join("") || `<tr><td colspan="6" class="note">No products.</td></tr>`}</table></div><div class="note">Price and GST edits apply to new POs only; existing POs keep the values they were created with.</div></div>`
         }
         function pmAdd() {
             const m = S.pr[siteKey(PM.site)], su = PM.sup === "__new" ? PM.nsup.trim() : PM.sup, nm = PM.name.trim(), pk = PM.pack.trim();
-            if (!su) return toast("Choose or enter a supplier"); if (!nm) return toast("Enter product name"); if (!(+PM.price > 0)) return toast("Enter unit price");
+            const price = PM.price.trim() ? Number(PM.price) : 0, gst = PM.gst.trim() ? Number(PM.gst) : 0;
+            if (!su) return toast("Choose or enter a supplier"); if (!nm) return toast("Enter product name");
+            if (!Number.isFinite(price) || price < 0) return toast("Enter a valid unit price");
+            if (!Number.isFinite(gst) || gst < 0 || gst > 100) return toast("GST must be between 0% and 100%");
             const ex = m[su] || (m[su] = []); if (ex.some(p => p[0].toLowerCase() === nm.toLowerCase() && p[1] === pk)) return toast("Product already exists");
-            ex.push([nm, pk, +PM.price]); save(); toast("Product added"); PM = { ...PM, sup: su, nsup: "", name: "", pack: "", price: "" }; render()
+            ex.push([nm, pk, price, gst]); save(); toast("Product added"); PM = { ...PM, sup: su, nsup: "", name: "", pack: "", price: "", gst: "" }; render()
         }
-        function pmPrice(si, pi, v) { const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]][pi][2] = v; save(); toast("Price updated") }
+        function pmPrice(si, pi, v) {
+            const price = v === "" ? 0 : Number(v);
+            if (!Number.isFinite(price) || price < 0) return toast("Enter a valid unit price");
+            const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]][pi][2] = price; save(); toast("Price updated")
+        }
+        function pmGst(si, pi, v) {
+            const gst = v === "" ? 0 : Number(v);
+            if (!Number.isFinite(gst) || gst < 0 || gst > 100) return toast("GST must be between 0% and 100%");
+            const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]][pi][3] = gst; save(); toast("GST updated")
+        }
         function pmDel(si, pi) { const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]].splice(pi, 1); save(); render() }
         function pmApplyWorkbook(workbook, silent = false) {
             let added = 0, updated = 0, skipped = 0;
@@ -2024,24 +2415,39 @@ ${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.pri
                     const supplierIndex = findHeader(["supplier name"]);
                     const priceIndex = findHeader(["price of product (rs)", "price of product"]);
                     const updatedPriceIndex = findHeader(["updated price (rs)", "updated price"]);
+                    const gstIndex = findHeader(["gst (%)", "gst", "gst price (rs)", "gst amount (rs)", "gst price", "gst amount"]);
+                    const siteIndex = findHeader(["site"]);
 
                     if (productIndex < 0 || unitIndex < 0 || supplierIndex < 0) {
                         skipped++;
                         return;
                     }
 
-                    const siteName = sheetName === "Unit 2" ? "Unit 2" : sheetName;
-                    const site = SITES.find(s => s[1].toLowerCase() === siteName.toLowerCase());
-                    if (!site) {
-                        SITES.push(["custom:" + sheetName, sheetName]);
-                        S.customSites.push(sheetName);
-                        S.siteAddresses[sheetName] = "";
-                    }
-                    const key = site ? site[0] : "custom:" + sheetName;
-                    if (!S.pr[key]) S.pr[key] = {};
-                    const productsBySupplier = S.pr[key];
+                    let lastSiteName = sheetName;
+                    const groupedProducts = siteIndex >= 0 ? new Map() : null;
 
                     rows.slice(1).forEach(row => {
+                        const siteName = siteIndex >= 0 ? String(row[siteIndex] || "").trim() : sheetName;
+                        if (!siteName) return;
+                        lastSiteName = siteName;
+                        let site = SITES.find(s => s[0].toLowerCase() === siteName.toLowerCase() || s[1].toLowerCase() === siteName.toLowerCase());
+                        if (!site) {
+                            const key = "custom:" + siteName;
+                            site = [key, siteName];
+                            SITES.push(site);
+                            if (!SHIP.includes(siteName)) SHIP.push(siteName);
+                            if (!SITEN.includes(siteName)) SITEN.push(siteName);
+                            if (!S.customSites.includes(siteName)) S.customSites.push(siteName);
+                            if (!S.siteAddresses[siteName]) S.siteAddresses[siteName] = "";
+                        }
+                        const key = site[0];
+                        let productsBySupplier;
+                        if (groupedProducts) {
+                            if (!groupedProducts.has(key)) groupedProducts.set(key, {});
+                            productsBySupplier = groupedProducts.get(key);
+                        } else {
+                            productsBySupplier = S.pr[key] || (S.pr[key] = {});
+                        }
                         const product = String(row[productIndex] || "").trim();
                         const unit = String(row[unitIndex] || "").trim();
                         const supplier = String(row[supplierIndex] || "").trim();
@@ -2049,26 +2455,71 @@ ${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.pri
 
                         let price = updatedPriceIndex >= 0 ? row[updatedPriceIndex] : "";
                         if (price === "" || price == null) price = priceIndex >= 0 ? row[priceIndex] : "";
-                        const numericPrice = Number(String(price).replace(/,/g, "").trim());
+                        const hasPrice = price !== "" && price != null;
+                        const numericPrice = hasPrice ? Number(String(price).replace(/,/g, "").trim()) : 0;
                         if (!Number.isFinite(numericPrice)) return;
+                        const gstAmountValue = gstIndex >= 0 ? row[gstIndex] : "";
+                        const hasGstAmount = gstAmountValue !== "" && gstAmountValue != null;
+                        const numericGstAmount = gstAmountValue === "" || gstAmountValue == null ? 0 : Number(String(gstAmountValue).replace(/,/g, "").trim());
+                        if (!Number.isFinite(numericGstAmount) || numericGstAmount < 0) return;
 
                         const list = productsBySupplier[supplier] || (productsBySupplier[supplier] = []);
+                        if (groupedProducts) {
+                            const imported = list.find(p =>
+                                String(p[0]).trim().toLowerCase() === product.toLowerCase() &&
+                                String(p[1]).trim().toLowerCase() === unit.toLowerCase()
+                            );
+                            const values = [product, unit, numericPrice, numericGstAmount, hasPrice, hasGstAmount];
+                            if (imported) imported.splice(0, imported.length, ...values);
+                            else list.push(values);
+                            return;
+                        }
                         const existing = list.find(p =>
-                            String(p[0]).trim().toLower() === product.toLower() &&
-                            String(p[1]).trim().toLower() === unit.toLower()
+                            String(p[0]).trim().toLowerCase() === product.toLowerCase() &&
+                            String(p[1]).trim().toLowerCase() === unit.toLowerCase()
                         );
+                        const nextPrice = hasPrice ? numericPrice : existing ? existing[2] : 0;
+                        const nextGst = hasGstAmount && nextPrice > 0
+                            ? Number((numericGstAmount / nextPrice * 100).toFixed(2))
+                            : existing ? existing[3] || 0 : 0;
                         if (existing) {
-                            if (existing[2] !== numericPrice) {
-                                existing[2] = numericPrice;
-                                updated++;
+                            if (existing[2] !== nextPrice || (existing[3] || 0) !== nextGst) {
+                                existing[2] = nextPrice;
+                                existing[3] = nextGst;
+                                if (!groupedProducts) updated++;
                             }
                         } else {
-                            list.push([product, unit, numericPrice]);
-                            added++;
+                            list.push([product, unit, nextPrice, nextGst]);
+                            if (!groupedProducts) added++;
                         }
                     });
 
-                    PM.site = site ? site[1] : sheetName;
+                    if (groupedProducts) {
+                        groupedProducts.forEach((products, key) => {
+                            const current = S.pr[key] || {};
+                            Object.keys(products).forEach(supplier => {
+                                products[supplier] = products[supplier].map(row => {
+                                    const existing = (current[supplier] || []).find(p =>
+                                        String(p[0]).trim().toLowerCase() === row[0].toLowerCase() &&
+                                        String(p[1]).trim().toLowerCase() === row[1].toLowerCase()
+                                    );
+                                    const price = row[4] ? row[2] : existing ? existing[2] : 0;
+                                    const gst = row[5] && price > 0
+                                        ? Number((row[3] / price * 100).toFixed(2))
+                                        : existing ? existing[3] || 0 : 0;
+                                    const product = [row[0], row[1], price, gst];
+                                    if (existing) {
+                                        if (existing[2] !== product[2] || (existing[3] || 0) !== product[3]) updated++;
+                                    } else {
+                                        added++;
+                                    }
+                                    return product;
+                                });
+                            });
+                            S.pr[key] = products;
+                        });
+                    }
+                    PM.site = lastSiteName;
             });
             if (S.pr["BMR MKM"]) S.pr["MKM-OS"] = S.pr["BMR MKM"];
             if (S.pr["BMR NLR"]) S.pr["NLR-OS"] = S.pr["BMR NLR"];
@@ -2078,6 +2529,36 @@ ${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.pri
             render();
             if (!silent) toast(`Excel import complete: ${added} added, ${updated} updated${skipped ? `, ${skipped} sheets skipped` : ""}`);
             return { added, updated, skipped };
+        }
+        function exportProductWorkbook() {
+            if (typeof XLSX === "undefined") return toast("Excel writer could not load. Check your internet connection.");
+            try {
+                const workbook = XLSX.utils.book_new();
+                const rows = [["Site", "S.No", "Product Category", "Product", "Unit", "Supplier Name", "Price of Product (Rs)", "Updated Price (Rs)", "GST Amount (Rs)", "Total Amount (Rs)"]];
+                let serial = 1;
+                const exportedSites = new Set();
+                SITES.forEach(site => {
+                    const name = site[1];
+                    if (exportedSites.has(name)) return;
+                    exportedSites.add(name);
+                    const products = S.pr[siteKey(name)] || {};
+                    let hasProducts = false;
+                    Object.keys(products).forEach(supplier => {
+                        products[supplier].forEach(product => {
+                            hasProducts = true;
+                            const gstAmountValue = product[2] * Number(product[3] || 0) / 100;
+                            rows.push([name, serial++, catOf(product[0]), product[0], product[1], supplier, product[2], product[2], gstAmountValue, product[2] + gstAmountValue]);
+                        });
+                    });
+                    if (!hasProducts) rows.push([name, "", "", "", "", "", "", "", "", ""]);
+                });
+                XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Products");
+                XLSX.writeFile(workbook, "Product_Master_All_Sites.xlsx");
+                toast("Downloaded Product_Master_All_Sites.xlsx");
+            } catch (error) {
+                console.error(error);
+                toast("Could not export the product workbook");
+            }
         }
         async function pmSyncWorkbookFile() {
             if (typeof XLSX === "undefined") return;
@@ -2142,14 +2623,61 @@ ${f("Unit Price (₹)", `<input type="number" min="0" step="any" value="${PM.pri
         const lastDay = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
         let SS = SITEN[0], RS = "*", SM = today().slice(0, 7), PA = false, SE = null, SF = today().slice(0, 8) + "01", ST = today(), SC = "", IOT = "";
 
+        function syncGRNStock(g) {
+            const p = po(g.po);
+            if (!p) return;
+            const site = stockSite(p);
+            S.mv = S.mv.filter(m => !(m.source === "GRN" && m.grn === g.id));
+            g.items.forEach((item, index) => {
+                const accepted = +item.acc || 0;
+                if (accepted <= 0) return;
+                const poItem = p.items[index] || {};
+                const unit = poItem.unit || unitOf(item.item);
+                S.mv.push({
+                    id: "MV-" + g.id + "-" + (index + 1),
+                    source: "GRN",
+                    grn: g.id,
+                    type: "IN",
+                    date: g.date,
+                    site,
+                    item: item.item,
+                    unit,
+                    qty: accepted,
+                    rate: +poItem.rate || 0,
+                    inv: g.id,
+                    exp: "",
+                    dept: "",
+                    by: g.by || "",
+                    note: "Accepted quantity from GRN"
+                });
+                S.cat[item.item.trim()] = catOf(item.item.trim());
+            });
+        }
+
+        function reconcileGRNStock() {
+            let changed = false;
+            S.grns.forEach(g => {
+                if (!po(g.po)) return;
+                const existing = S.mv.filter(m => m.source === "GRN" && m.grn === g.id);
+                const needed = g.items.filter(i => (+i.acc || 0) > 0).length;
+                if (existing.length !== needed) {
+                    syncGRNStock(g);
+                    changed = true;
+                }
+            });
+            if (changed) save();
+        }
+        reconcileGRNStock();
+
         /* every stock movement: accepted GRN qty comes in automatically; direct IN, OUT, opening and count entries are in Stock Entry */
         function allMoves() {
             const a = [];
             S.grns.forEach(g => {
+                if (S.mv.some(m => m.source === "GRN" && m.grn === g.id)) return;
                 const p = po(g.po); if (!p) return; const st = stockSite(p);
-                g.items.forEach((i, k) => { const pi = p.items[k] || {}; if (+i.acc > 0) a.push({ d: g.date, site: st, item: i.item, unit: pi.unit || "", t: "IN", q: +i.acc, r: +pi.rate || 0, ref: g.id, dept: "", by: g.by || "", note: "" }) })
+                g.items.forEach((i, k) => { const pi = p.items[k] || {}; if (+i.acc > 0) a.push({ id: "MV-" + g.id + "-" + (k + 1), source: "GRN", grn: g.id, d: g.date, site: st, item: i.item, unit: pi.unit || "", t: "IN", q: +i.acc, r: +pi.rate || 0, ref: g.id, dept: "", by: g.by || "", note: "Accepted quantity from GRN" }) })
             });
-            (S.mv || []).forEach(m => a.push({ d: m.date, site: m.site, item: m.item, unit: m.unit, t: m.type, q: +m.qty, r: +m.rate || 0, ref: m.inv || m.id, dept: m.dept || "", by: m.by || "", note: m.note || "" }));
+            (S.mv || []).forEach(m => a.push({ id: m.id, source: m.source, grn: m.grn, d: m.date, site: m.site, item: m.item, unit: m.unit, t: m.type, q: +m.qty, r: +m.rate || 0, ref: m.inv || m.id, dept: m.dept || "", by: m.by || "", note: m.note || "" }));
             return a.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : ORD[x.t] - ORD[y.t])
         }
 
@@ -2255,7 +2783,7 @@ ${ms.map(m => { b = r3(b + m.q); return `<tr><td>${dmy(m.d)}</td><td>${TL[m.t]}<
             const o = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
             const TY = [["IN", "IN Entry (purchase received)"], ["ISSUE", "OUT Entry (issue / usage)"]];
             const hs = `oninput="refreshSE()"`;
-            const list = S.mv.filter(m => m.site === e.site).slice().reverse().slice(0, 25);
+            const list = allMoves().filter(m => m.site === e.site).slice().reverse().slice(0, 25);
             const viewTitle = e.type === "IN" ? "Stock IN Entry" : "Stock OUT Entry";
             const viewSub = e.type === "IN" ? "Record incoming stock received (direct or supplier delivery without PO)" : "Record outgoing stock issues and department usage";
             return `<div class="top"><div><h1>${viewTitle}</h1><div class="sub">${viewSub}</div></div><button class="btn ok" onclick="saveSE()">SAVE</button></div>
@@ -2273,7 +2801,7 @@ ${f(e.type === "ISSUE" ? "Issued by" : "Received by", inp(e.by, `placeholder="En
 ${f("Note", inp(e.note, `oninput="SE.note=this.value"`))}
 </div><div class="note" id="sehint">${esc(seHint())}</div></div>
 <div class="card"><h3>Recent entries · ${esc(e.site)}</h3><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Product</th><th>Qty</th><th>Unit</th><th>Invoice / Dept</th><th>By</th><th>Note</th><th></th></tr>
-${list.map(m => `<tr><td>${dmy(m.date)}</td><td>${TL[m.type]}</td><td>${esc(m.item)}</td><td>${m.qty > 0 ? "+" : ""}${num(m.qty, 3)}</td><td>${esc(m.unit)}</td><td>${esc(m.inv || m.dept || "")}</td><td>${esc(m.by)}</td><td>${esc(m.note)}</td><td><button class="btn g s" onclick="delMv('${m.id}')">Del</button></td></tr>`).join("") || `<tr><td colspan="9" class="note">No manual entries yet.</td></tr>`}</table></div></div>`
+${list.map(m => `<tr><td>${dmy(m.d)}</td><td>${TL[m.t]}</td><td>${esc(m.item)}</td><td>${m.q > 0 ? "+" : ""}${num(m.q, 3)}</td><td>${esc(m.unit)}</td><td>${esc(m.ref || m.dept || "")}</td><td>${esc(m.by)}</td><td>${esc(m.note)}</td><td>${m.source === "GRN" ? `<span class="note">GRN</span>` : `<button class="btn g s" onclick="delMv('${m.id}')">Del</button>`}</td></tr>`).join("") || `<tr><td colspan="9" class="note">No entries yet.</td></tr>`}</table></div></div>`
         }
         function saveSE() {
             const e = SE, q = +e.qty;
@@ -2292,7 +2820,16 @@ ${list.map(m => `<tr><td>${dmy(m.date)}</td><td>${TL[m.type]}</td><td>${esc(m.it
             save(); toast(e.type === "ISSUE" ? "OUT entry saved" : e.type === "IN" ? "IN entry saved" : e.type === "OPEN" ? "Opening stock saved" : "Adjustment saved");
             SS = e.site; SE = { ...blankSE(), type: e.type, site: e.site, date: e.date, by: e.by, dept: e.dept }; cur = e.type === "IN" ? "sin" : "sout"; render()
         }
-        function delMv(id) { const m = S.mv.find(x => x.id === id); if (!m) return; if (locked(m.date, m.site)) return toast("Month is approved and locked"); S.mv = S.mv.filter(x => x !== m); save(); toast("Entry deleted"); render() }
+        function delMv(id) {
+            const m = S.mv.find(x => x.id === id);
+            if (!m) return;
+            if (m.source === "GRN") return toast("This stock IN entry comes from a GRN. Edit or delete the GRN instead.");
+            if (locked(m.date, m.site)) return toast("Month is approved and locked");
+            S.mv = S.mv.filter(x => x !== m);
+            save();
+            toast("Entry deleted");
+            render();
+        }
 
         /* ---- Month-end report ---- */
         function lockCard(site) {
