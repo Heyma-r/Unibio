@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>UniBio Purchase</title>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="supabase-client.js"></script>
     <style>
         :root {
             --bg: #1a1f1e;
@@ -510,6 +513,10 @@
             gap: 12px;
             margin-bottom: 18px;
             flex-wrap: wrap
+        }
+
+        .print-only {
+            display: none
         }
 
         h1 {
@@ -1186,6 +1193,10 @@
                 display: none !important
             }
 
+            .print-only {
+                display: block !important
+            }
+
             .pg {
                 page-break-after: always
             }
@@ -1367,9 +1378,9 @@
 
                 <form onsubmit="handleAppLogin(event)">
                     <div class="f" style="margin-bottom:14px">
-                        <span>Username or Email</span>
+                        <span>Email</span>
                         <div class="input-wrap">
-                            <input type="text" id="appUsername" placeholder="e.g. admin, manager, purchase" required
+                            <input type="email" id="appUsername" placeholder="name@company.com" required
                                 autocomplete="username">
                         </div>
                     </div>
@@ -1384,27 +1395,6 @@
                                 <span id="appPwToggleText">Show</span>
                             </button>
                         </div>
-                    </div>
-
-                    <div class="f" style="margin-bottom:14px">
-                        <span>Assigned Site / Facility</span>
-                        <div class="input-wrap">
-                            <select id="appSite">
-                                <option value="Unibio (India) Hatcheries Pvt Ltd">Unibio (India) Hatcheries Pvt Ltd
-                                </option>
-                                <option value="Unit 2">Unit 2</option>
-                                <option value="MKM-OS">MKM-OS</option>
-                                <option value="NLR-OS">NLR-OS</option>
-                                <option value="KKD-OS">KKD-OS</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="row-options">
-                        <label class="remember-wrap">
-                            <input type="checkbox" id="appRememberMe" checked>
-                            <span>Keep me signed in</span>
-                        </label>
                     </div>
 
                     <button type="submit" id="appSubmitBtn" class="btn-submit">
@@ -1460,42 +1450,23 @@
         applyTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 
         /* ---------- Authentication & Session ---------- */
-        const AUTH_KEY = "unibio_auth_user";
-        const USERS = [
-            { username: "admin", aliases: ["heyma"], password: "Heyma@123", name: "Heyma", role: "Management", site: "Unibio (India) Hatcheries Pvt Ltd", email: "management@unibio.in" },
-            { username: "manager", aliases: ["ramesh"], password: "Manager@123", name: "Dr. K. Ramesh", role: "Hatchery Manager", site: "Unibio (India) Hatcheries Pvt Ltd", email: "manager@unibio.in" },
-            { username: "purchase", aliases: ["ranjith"], password: "Ranjith@123", name: "Ranjith", role: "Purchase Executive", site: "Unit 2", email: "ranjith.purchase@unibio.in" },
-            { username: "store", aliases: ["abinaya"], password: "Abinaya@123", name: "Abinaya", role: "Store In-charge", site: "Unibio (India) Hatcheries Pvt Ltd", email: "abinaya.stores@unibio.in" },
-            { username: "accounts", aliases: ["balaji"], password: "Balaji@123", name: "Balaji", role: "Accounts Officer", site: "Unibio (India) Hatcheries Pvt Ltd", email: "balaji.acc@unibio.in" }
-        ];
-
         let currentUser = null;
+        let sharedStateVersion = 0;
+        let stateSaveQueue = Promise.resolve();
+        let stateSaveBlocked = false;
+        const supabaseClient = window.unibioSupabase;
 
-        function getAuthUser() {
+        async function logout() {
+            if (!supabaseClient) return toast(window.unibioSupabaseError || "Supabase is unavailable.");
             try {
-                return JSON.parse(localStorage.getItem(AUTH_KEY) || sessionStorage.getItem(AUTH_KEY));
-            } catch (e) {
-                return null;
+                const { error } = await supabaseClient.auth.signOut();
+                if (error) return toast("Sign out failed: " + error.message);
+                currentUser = null;
+                toast("Signed out successfully");
+                await checkAuthAndDisplay();
+            } catch (error) {
+                toast("Sign out failed: " + error.message);
             }
-        }
-
-        function setAuthUser(user, remember = true) {
-            if (remember) {
-                localStorage.setItem(AUTH_KEY, JSON.stringify(user));
-                sessionStorage.removeItem(AUTH_KEY);
-            } else {
-                sessionStorage.setItem(AUTH_KEY, JSON.stringify(user));
-                localStorage.removeItem(AUTH_KEY);
-            }
-            currentUser = user;
-        }
-
-        function logout() {
-            localStorage.removeItem(AUTH_KEY);
-            sessionStorage.removeItem(AUTH_KEY);
-            currentUser = null;
-            toast("Signed out successfully");
-            checkAuthAndDisplay();
         }
 
         function getInitials(name) {
@@ -1551,107 +1522,185 @@
             box.style.display = "block";
         }
 
-        function fillAppDemo(key) {
-            const u = USERS.find(x => x.username === key);
-            if (!u) return;
-            document.getElementById("appUsername").value = u.username;
-            document.getElementById("appPassword").value = u.password;
-            document.getElementById("appSite").value = u.site;
-            showAppLoginMsg("info", `Selected ${u.role}: ${u.name}. Click 'Sign In' or hit Enter.`);
-            document.getElementById("appPassword").focus();
-        }
-
-        function handleAppLogin(e) {
+        async function handleAppLogin(e) {
             e.preventDefault();
-            const username = document.getElementById("appUsername").value.trim().toLowerCase();
+            const email = document.getElementById("appUsername").value.trim();
             const password = document.getElementById("appPassword").value;
-            const site = document.getElementById("appSite").value;
-            const remember = document.getElementById("appRememberMe").checked;
             const submitBtn = document.getElementById("appSubmitBtn");
-
             submitBtn.disabled = true;
-            submitBtn.innerHTML = `<span>Verifying...</span>`;
-
-            setTimeout(() => {
-                let matched = USERS.find(u =>
-                    u.username.toLowerCase() === username ||
-                    (u.aliases && u.aliases.map(a => a.toLowerCase()).includes(username)) ||
-                    u.email.toLowerCase() === username
-                );
-                if (matched) {
-                    if (matched.password !== password && password !== "password123") {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `<span>Sign In &rarr;</span>`;
-                        showAppLoginMsg("error", "Incorrect password. Please use the assigned password for this account.");
-                        return;
-                    }
-                } else {
-                    if (password === "password123" || password.length >= 4) {
-                        matched = {
-                            username: username,
-                            name: username.charAt(0).toUpperCase() + username.slice(1),
-                            role: "Staff Member",
-                            site: site,
-                            email: username + "@unibio.in"
-                        };
-                    } else {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `<span>Sign In &rarr;</span>`;
-                        showAppLoginMsg("error", "User not found or password too short (min 4 chars). Please check your credentials.");
-                        return;
-                    }
-                }
-
-                const authData = {
-                    ...matched,
-                    site: site || matched.site,
-                    loginTime: new Date().toISOString()
-                };
-
-                setAuthUser(authData, remember);
-                toast(`Welcome back, ${authData.name}`);
+            submitBtn.innerHTML = `<span>Signing in...</span>`;
+            if (!supabaseClient) {
+                showAppLoginMsg("error", window.unibioSupabaseError || "Supabase is unavailable.");
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = `<span>Sign In &rarr;</span>`;
-                checkAuthAndDisplay();
-            }, 250);
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) {
+                    showAppLoginMsg("error", error.message);
+                    return;
+                }
+                await checkAuthAndDisplay();
+            } catch (error) {
+                showAppLoginMsg("error", "Sign in failed: " + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<span>Sign In &rarr;</span>`;
+            }
         }
 
-        function checkAuthAndDisplay() {
-            currentUser = getAuthUser();
+        async function checkAuthAndDisplay() {
             const appEl = document.getElementById("app");
             const loginEl = document.getElementById("loginScreen");
+            if (appEl) appEl.style.display = "none";
+            if (loginEl) loginEl.style.display = "flex";
 
-            if (!currentUser) {
-                if (appEl) appEl.style.display = "none";
-                if (loginEl) loginEl.style.display = "flex";
+            if (!supabaseClient) {
+                showAppLoginMsg("error", window.unibioSupabaseError || "Supabase is unavailable.");
                 return false;
-            } else {
+            }
+
+            try {
+                const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+                if (sessionError) throw sessionError;
+                if (!session) return false;
+
+                const { data: profile, error: profileError } = await supabaseClient
+                    .from("app_profiles")
+                    .select("display_name, role, site")
+                    .eq("id", session.user.id)
+                    .maybeSingle();
+                if (profileError) throw profileError;
+                if (!profile) {
+                    const { error: signOutError } = await supabaseClient.auth.signOut();
+                    if (signOutError) throw signOutError;
+                    showAppLoginMsg("error", "This account has no UniBio profile. Ask an administrator to set it up.");
+                    return false;
+                }
+
+                currentUser = {
+                    id: session.user.id,
+                    email: session.user.email,
+                    name: window.unibioProfileDisplayName(profile, session.user),
+                    role: window.unibioProfileRole(profile, session.user),
+                    site: profile.site
+                };
+                await loadSharedState();
+                await removeSeedDemoTransactions();
+                reconcileGRNStock();
+                if (typeof XLSX !== "undefined" && location.protocol !== "file:") {
+                    await siteSyncWorkbookFile();
+                    await pmSyncWorkbookFile();
+                }
+                if (currentUser.site && SITEN.includes(currentUser.site)) SS = currentUser.site;
                 if (loginEl) loginEl.style.display = "none";
                 if (appEl) appEl.style.display = "grid";
-                if (currentUser.site && SITEN.includes(currentUser.site)) {
-                    SS = currentUser.site;
-                }
                 renderWho();
                 render();
                 return true;
+            } catch (error) {
+                currentUser = null;
+                showAppLoginMsg("error", "Could not load shared data: " + error.message);
+                return false;
             }
         }
         const PR = {"Unibio":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0],["Am Garcin","1 kg",1500.0]],"I & V Bio India Pvt Ltd":[["Artemia","1 kg",2300.0]],"Laashi Exports Limited":[["Squid","1 kg",546.0],["1 Car","500 g",3430.0],["2 CD","500 g",3430.0],["3 CD","500 g",3260.0],["CID","500 g",2400.0],["FIT","500 g",3500.0],["Lansy Shrimp Flake 150","1 kg",2200.0],["PL 150","1 kg",2750.0],["PL 300","1 kg",2750.0],["Pro 2","500 g",2200.0],["Pro Tab","500 g",2385.0],["Pro W","500 g",2800.0],["RW 400","1 kg",2110.0],["Sano 2/5","1 kg",2225.0],["Sano 5/8","1 kg",1400.0],["MIC","500 g",8200.0]],"Priyanka Enterprises":[["Krill","1 kg",551.25],["Scallops","1 kg",1890.0],["Summit Artemia","425 g",2913.75],["EZ Artemia 1","1 kg",4000.0],["EZ Artemia 2","1 kg",3800.0],["EZ Larva 1","1 kg",5250.0],["EZ Larva 2","1 kg",5050.0],["EZ Larva 3","1 kg",4250.0],["Flake","10 kg",17000.0],["Larva z Plus 100-150","1 Nos",2400.0],["MP3","1 kg",2650.0],["MP4","1 kg",2650.0],["Z pro 150","500 g",1750.0],["Z pro 250","500 g",1175.0],["Z pro 350","500 g",1025.0],["Rescue Probiotics","500 g",3125.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1200.0]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"ABE / Aquabios Enterprises":[["Epilite Mysis","1 litre",3600.0],["Epilite Zoea","1 litre",3700.0],["OSI Spirulina","500g",2800.0],["Pro Tab","1 kg",5000.0],["Sya Aqua Mysis","425 g",3200.0],["Sya Aqua Zoea","425 g",3300.0],["Zeigler Spirulina","500g",2600.0],["Bectocell 10","500g",3920.0],["Biogen","500g",2800.0],["Decazyme","500 g",2500.0],["VT 600","100 g",1000.0],["Vitamin C","1 kg",1770.0],["Vitaminium","500 g",2500.0]],"Marine Leader India":[["Novobiotics","500 ml",4500.0],["Choline Chloride","500 g",1250.0],["Vitamin C","1 kg",708.0]],"Aqua World":[["Astaxanthine","500 g",5900.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Treflan","100 ml",500.0],["Refractometer","Nos",2500.0]],"Arunachala Enterprises":[["Red pepper Enrichment","1 litre",4463.0],["Royal Cavier 100-200","1 kg",6723.6],["Royal Cavier 5-50","400 g",3320.0],["Royal Cavier 50-100","400 g",3007.0],["Royal pepper Protein","1 litre",3434.0]],"Rhia Scientific Concerns":[["Cyanacobalamine","1 g",2908.7],["D biotin","1 g",998.28],["Thiamine Hydrochloride","25 g",998.28],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Calcium Hypochlorite 65%","1 kg",283.2],["Calcium Oxide","1 kg",218.0],["Calcon Carboxylic Acid","1 g",160.0],["Chromogenic Agar","500 g",15576.0],["Cupric Sulphate","500 g",925.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Ferric Chloride","500 g",429.5],["Formalin - LR","5 litre",1633.12],["Iodophpur","1 litre",704.46],["Lactophenol Cotton Blue solutions","1 Nos",430.0],["Malachite Green Dye","1 Nos",212.0],["Manganese Chloride","500 g",1046.6],["Methyl Orange","125 ml",379.96],["O-Tolidine","500 ml",418.9],["Peptone Yeast Glucose Agar-500g","1 Nos",6658.0],["Phenol","500 g",1330.0],["Phenolphthalein","125 ml",324.5],["Potassium Permanganate","1 kg",575.84],["Potassium hydroxide pellets","1 kg",2254.0],["Sabouraud dextrose agar","1 Nos",6402.0],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium Hypochlorite","1 litre",1351.0],["Sodium Nitrate","1 kg",1746.4],["Sodium Silicate","1 kg",759.92],["Sodium dihydrogen ortho phosphate","500 g",1115.1],["Sulphuric acid","500 ml",300.0],["TCBS Agar","500 g",6949.02],["Trizol","1 Nos",2537.0]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]]},"Unit 2":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"I & V Bio India Pvt Ltd":[["Artemia","1 kg",2300.0]],"Laashi Exports Limited":[["Separt Artemia","1 kg",2725.0],["Squid","1 kg",546.0],["1 Car","500 g",3430.0],["2 CD","500 g",3430.0],["3 CD","500 g",3260.0],["CID","500 g",2400.0],["FIT","500 g",3500.0],["Lansy Shrimp Flake 150","1 kg",2200.0],["PL 150","1 kg",2750.0],["PL 300","1 kg",2750.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0],["RW 400","1 kg",2110.0],["Sano 2/5","1 kg",2225.0],["Sano 5/8","1 kg",1400.0],["MIC","500 g",8200.0]],"Priyanka Enterprises":[["Krill","1 kg",551.25],["Scallops","1 kg",1890.0],["Skeletonema","500 g",17500.0],["Summit Artemia","425 g",2913.75],["EZ Artemia 1","1 kg",4000.0],["EZ Artemia 2","1 kg",3800.0],["EZ Larva 1","1 kg",5000.0],["EZ Larva 2","1 kg",5050.0],["EZ Larva 3","1 kg",4250.0],["Flake","10 kg",17000.0],["Larva z Plus 100-150","1 Nos",2400.0],["Larva z Plus <100","1 kg",3025.0],["Larva z Plus <50","1 kg",3125.0],["MP3","1 kg",2650.0],["MP4","1 kg",2650.0],["Z Plus 100 - 150","1 kg",2700.0],["Z pro 150","500 g",1750.0],["Z pro 250","500 g",1175.0],["Z pro 350","500 g",1025.0],["Rescue Probiotics","500 g",3125.0],["Redimate","15 kg",45000.0],["Trace Minerals","1 kg",1000.0],["Treflan","100 ml",1200.0],["Soft Acid","1 kg",1000.0]],"R L Aqua":[["Nannochloropsis Paste","500 Litre",2200.0],["Shrimp Larval Feed Mysis","500 g",3100.0],["Shrimp Larval Feed PL 150","5 Kg",10500.0],["Shrimp Larval Feed PL 300","5 Kg",10500.0],["Shrimp Larval Feed Zoea","500 g",3100.0]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"ABE / Aquabios Enterprises":[["Epilite Mysis","1 litre",3600.0],["Epilite Zoea","1 litre",3700.0],["MRM 500 - 800","5 kg",7125.0],["OSI Spirulina","500g",2800.0],["Pro Tab","1 kg",5000.0],["Sya Aqua Mysis","425 g",3200.0],["Sya Aqua Zoea","425 g",3300.0],["Wean 300 - 500","5 kg",4750.0],["Wean 500 - 800","5 kg",4275.0],["Zeigler Spirulina","500g",2600.0],["Bectocell 10","500g",3920.0],["Bectocell 100","500g",19500.0],["Biogen","500g",2800.0],["Boterasu","1 kg",5500.0],["Decazyme","500 g",2500.0],["Epicin D","1 kg",6000.0],["Epicin Hatchery","1 kg",2000.0],["Gasonex","1 kg",2619.0],["Vibrio Shield Ultra","500 g",3750.0],["VT 600","100 g",1000.0],["Vitamin C","1 kg",1770.0],["Vitaminium","500 g",2500.0]],"Arudra Bio Tech":[["Origin 300","1 kg",1500.0],["Dailymin","1 kg",1750.0],["Rubber Band","1 kg",399.0]],"Gowri Biologicals":[["Elevia 3","1 kg",2350.0],["Elevia 4","1 kg",1500.0]],"Novakem Bioscience":[["Lorica 1","1 kg",245.0],["Lorica 2","1 kg",240.0]],"APM Traders":[["Bacimor","1 kg",4750.0],["Prominovit","1 kg",1500.0],["Salmin Hatchery","1 kg",2070.0],["Seed one Hatchery","1 kg",5700.0],["V Phages","100 ml",3400.0],["Y-Organ","1 kg",1700.0]],"Marine Leader India":[["Hydromac","1 kg",3500.0],["Novobiotics","500 ml",4500.0],["Spermax","500 g",5625.0],["Cholestrol","500 g",1250.0],["Choline Chloride","500 g",1250.0],["Vitamin C","1 kg",708.0],["Yeast","1 kg",675.0]],"Aqua World":[["Astaxanthine","500 g",5900.0],["Cod Liver oil","1 litre",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Vitamax","1 kg",4200.0],["Vitamin A","500 g",3400.0],["Bectodine","1 litre",275.0],["Treflan","100 ml",500.0],["Yeast","500 g",4200.0],["Refractometer","Nos",2500.0]],"Arunachala Enterprises":[["Red pepper Enrichment","1 litre",4463.0],["Royal Cavier 100-200","1 kg",6723.6],["Royal Cavier 5-50","400 g",3320.0],["Royal Cavier 50-100","400 g",3007.0],["Royal pepper Protein","1 litre",3434.0]],"Rhia Scientific Concerns":[["Cyanacobalamine","1 g",2908.7],["D biotin","1 g",998.28],["Thiamine Hydrochloride","25 g",998.28],["Bleaching Powder","1 Kg",36.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Calcium Hypochlorite 65%","1 kg",283.2],["Calcium Oxide","1 kg",218.0],["Calcon Carboxylic Acid","1 g",160.0],["Chromogenic Agar","500 g",15576.0],["Cupric Sulphate","500 g",925.0],["DL Malic Acid","500 g",1374.7],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Ferric Chloride","500 g",429.5],["Formalin - LR","5 litre",1633.12],["Formalin Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["Lactophenol Cotton Blue solutions","1 Nos",430.0],["Malachite Green Dye","1 Nos",212.0],["Manganese Chloride","500 g",1046.6],["Methyl Orange","125 ml",379.96],["O-Tolidine","500 ml",418.9],["Peptone Yeast Glucose Agar-500g","1 Nos",6658.0],["Phenol","500 g",1330.0],["Phenolphthalein","125 ml",324.5],["Potassium Permanganate","1 kg",575.84],["Potassium hydroxide pellets","1 kg",204.0],["Sabouraud dextrose agar","1 Nos",6402.0],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium Chloride","500 g",816.56],["Sodium Hypochlorite","1 litre",1351.0],["Sodium Molibrate","100 g",430.0],["Sodium Nitrate","1 kg",1746.4],["Sodium Silicate","1 kg",759.92],["Sodium Succinate","100 g",418.9],["Sodium dihydrogen ortho phosphate","500 g",1115.1],["Sulphuric acid","500 ml",300.0],["TCBS Agar","500 g",6949.02],["Trizol","1 Nos",2537.0]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0],["Calcium Chloride","5 kg",1073.0],["Magnesium Chloride","5 kg",1073.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]]},"Royal":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",0.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Rhia Scientific Concerns":[["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","1 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O-Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover Printed","Sac",10500.0]]},"Golden":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",0.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Rhia Scientific Concerns":[["Alam Powder","1 kg",0.0],["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","1 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O-Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]]},"BMR MKM":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Gayathri Bio Polytech Farm":[["Live Cultured Worms","1 kg",3000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Rhia Scientific Concerns":[["Alam Powder","1 kg",0.0],["Vitamin C Commercial","1 kg",0.0],["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","5 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]]},"MAS NLR":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Kings International":[["Worms","1 kg",3300.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"New Himalaya & Co":[["Choline Chloride","1 kg",2832.0],["Ammonium Sulphate","500 g",354.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",708.0],["Ethanol","500 Ml",770.0],["Formalin - LR","1 litre",200.6],["Iodophpur","1 litre",566.4],["O Tolidine","500 ml",472.0],["Potassium Permanganate","1 kg",570.0],["Sodium Bicarbonate - LR","1 kg",749.0],["Sodium Thiosulphate","1 kg",236.0],["Sodium hydroxide pellets","1 kg",212.4]],"Sri Balaji Chemicals":[["Bleaching Powder","1 kg",42.0],["Dettol","1 litre",409.6],["Hydrochloric Acid Commercial","1 litre",9.0],["Hypochlorine Commercial","1 litre",15.0],["Seafresh","1 kg",227.0],["Soap Oil","1 litre",47.2],["Surf","1 kg",60.0],["Uniclear","1 litre",162.5],["EDTA Commercial","1 kg",80.0],["Formalin Commercial","1 litre",35.0],["Potassium Permanganate","1 kg",260.0],["Sodium Bicarbonate Commercial","1 kg",50.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Shree Kanagadhurga Enterprises":[["Rubber Band","1 kg",399.0]]},"BMR NLR":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Kings International":[["Worms","1 kg",3300.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"New Himalaya & Co":[["Choline Chloride","1 kg",2832.0],["Ammonium Sulphate","500 g",354.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",708.0],["Ethanol","500 Ml",770.0],["Formalin - LR","1 litre",200.6],["Iodophpur","1 litre",566.4],["O Tolidine","500 ml",472.0],["Potassium Permanganate","1 kg",570.0],["Sodium Bicarbonate - LR","1 kg",749.0],["Sodium Thiosulphate","1 kg",236.0],["Sodium hydroxide pellets","1 kg",212.4]],"Sri Balaji Chemicals":[["Bleaching Powder","1 kg",42.0],["Dettol","1 litre",409.6],["Hydrochloric Acid Commercial","1 litre",9.0],["Hypochlorine Commercial","1 litre",15.0],["Seafresh","1 kg",227.0],["Soap Oil","1 litre",47.2],["Surf","1 kg",60.0],["Uniclear","1 litre",162.5],["EDTA Commercial","1 kg",80.0],["Formalin Commercial","1 litre",35.0],["Potassium Permanganate","1 kg",260.0],["Sodium Bicarbonate Commercial","1 kg",50.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Shree Kanagadhurga Enterprises":[["Rubber Band","1 kg",399.0]]},"Vaishaki":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua Marine":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Associated Chemicals":[["Choline Chloride","1 kg",2312.8],["Bleaching Powder","1 kg",30.0],["Dettol","1 litre",649.0],["Hydrochloric Acid Commercial","1 litre",35.4],["Hypochlorine Commercial","1 litre",35.4],["Seafresh","10 kg",3186.0],["Soap Powder","1 kg",94.4],["Surf","1 kg",100.0],["Uniclear","20 litre",3800.0],["Ammonium Sulphate","500 g",350.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",640.0],["EDTA Commercial","1 kg",280.0],["Ethanol","500 Ml",413.0],["Formalin - LR","1 litre",141.6],["Formalin Commercial","1 litre",60.0],["Iodophpur","1 litre",472.0],["O Tolidine","500 ml",360.0],["Potassium Permanganate","1 kg",531.0],["Sodium Bicarbonate - LR","1 kg",150.0],["Sodium Bicarbonate Commercial","1 kg",64.9]],"Rama Prasad Medicals":[["Povidone Iodine","1 litre",162.25]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Sambav Enterprises":[["Rubber Band","1 kg",399.0]],"Venkateswara Lovaprasad Exports":[["Thermocol Box","Nos",171.0]]},"Sapthagiri":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua Marine":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Associated Chemicals":[["Choline Chloride","1 kg",2312.8],["Bleaching Powder","1 kg",100.0],["Dettol","1 litre",649.0],["Hydrochloric Acid Commercial","1 litre",35.4],["Hypochlorine Commercial","1 litre",35.4],["Seafresh","10 kg",3186.0],["Soap Powder","1 kg",94.4],["Surf","1 kg",30.0],["Uniclear","20 litre",3800.0],["Ammonium Sulphate","500 g",350.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",640.0],["EDTA Commercial","1 kg",280.0],["Ethanol","500 Ml",413.0],["Formalin - LR","1 litre",141.6],["Formalin Commercial","1 litre",60.0],["Iodophpur","1 litre",472.0],["O Tolidine","500 ml",360.0],["Potassium Permanganate","1 kg",531.0],["Sodium Bicarbonate - LR","1 kg",150.0],["Sodium Bicarbonate Commercial","1 kg",64.9],["Sodium Hydroxide pellet","1 kg",360.0]],"Rama Prasad Medicals":[["Povidone Iodine","1 litre",162.25]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Sambav Enterprises":[["Rubber Band","1 kg",399.0]],"Venkateswara Lovaprasad Exports":[["Thermocol Box","Nos",171.0]]},"MKM-OS":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Gayathri Bio Polytech Farm":[["Live Cultured Worms","1 kg",3000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro 2","500 g",2200.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Rhia Scientific Concerns":[["Alam Powder","1 kg",0.0],["Vitamin C Commercial","1 kg",0.0],["Bleaching Powder","1 kg",36.8],["Detergent Powder","1 kg",88.5],["Dettol","1 litre",2519.0],["Hydrochloric Acid","1 litre",15.3],["Hypochlorine","1 litre",25.96],["Soap Oil","1 litre",50.74],["Ammonium Sulphate","500 g",571.0],["Calcium Oxide","1 kg",218.0],["Demineral Water","1 litre",407.0],["EDTA - Commercial","1 kg",101.0],["EDTA - LR","1 kg",814.2],["Ethanol","500 Ml",879.1],["Formalin - LR","5 litre",1633.12],["Formalin -Commercial","1 litre",79.0],["Iodophpur","1 litre",704.46],["O Tolidine","500 ml",418.9],["Potassium Permanganate","1 kg",575.84],["Sodium Bicarbonate - Commercial","1 kg",91.0],["Sodium Bicarbonate - LR","1 kg",849.6],["Sodium hydroxide pellets","1 kg",436.6]],"RRR Aqua Needs":[["Sea Fresh","10 kg",3398.0],["Uniclear","20 liter",3996.0]],"Arudra Bio Tech":[["Rubber Band","1 kg",399.0]],"K K Nag Private Limited":[["Thermocol Box","Nos",170.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]]},"NLR-OS":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Kings International":[["Worms","1 kg",3300.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua World":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"New Himalaya & Co":[["Choline Chloride","1 kg",2832.0],["Ammonium Sulphate","500 g",354.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",708.0],["Ethanol","500 Ml",770.0],["Formalin - LR","1 litre",200.6],["Iodophpur","1 litre",566.4],["O Tolidine","500 ml",472.0],["Potassium Permanganate","1 kg",570.0],["Sodium Bicarbonate - LR","1 kg",749.0],["Sodium Thiosulphate","1 kg",236.0],["Sodium hydroxide pellets","1 kg",212.4]],"Sri Balaji Chemicals":[["Bleaching Powder","1 kg",42.0],["Dettol","1 litre",409.6],["Hydrochloric Acid Commercial","1 litre",9.0],["Hypochlorine Commercial","1 litre",15.0],["Seafresh","1 kg",227.0],["Soap Oil","1 litre",47.2],["Surf","1 kg",60.0],["Uniclear","1 litre",162.5],["EDTA Commercial","1 kg",80.0],["Formalin Commercial","1 litre",35.0],["Potassium Permanganate","1 kg",260.0],["Sodium Bicarbonate Commercial","1 kg",50.0]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Shree Kanagadhurga Enterprises":[["Rubber Band","1 kg",399.0]]},"KKD-OS":{"Amiti Bluetech Solutions":[["Polychaetes","1 kg",6000.0]],"Laashi Exports Limited":[["Mussels","1 kg",1335.0],["Squid","1 kg",546.0],["Pro W","500 g",2800.0]],"Priyanka Enterprises":[["Scallops","1 kg",1890.0],["Redimate","15 kg",45000.0],["Treflan","100 ml",1067.79]],"Southern India":[["Frozen Squid","1 kg",682.0],["Krill","1 kg",577.5],["Vitamin C","1 kg",1770.0]],"Aqua Marine":[["Protein Gel","500 ml",500.0],["Soyalechithin","500 ml",500.0],["Astaxanthine","500g",5900.0],["Cholestrol","1 kg",3000.0],["Choline Chloride","1 kg",3250.0],["Cod liver oil","500 ml",700.0],["ET 600","100 g",2200.0],["L Taurine","1 kg",3600.0],["Mineral Mix","1 kg",1000.0],["Paprika Powder","454 g",700.0],["Bectodine","1 litre",275.0],["Yeast","1 kg",600.0]],"Associated Chemicals":[["Choline Chloride","1 kg",2312.8],["Bleaching Powder","1 kg",30.0],["Dettol","1 litre",649.0],["Hydrochloric Acid Commercial","1 litre",35.4],["Hypochlorine Commercial","1 litre",35.4],["Seafresh","10 kg",3186.0],["Soap Powder","1 kg",94.4],["Surf","1 kg",100.0],["Uniclear","20 litre",3800.0],["Ammonium Sulphate","500 g",350.0],["Calcium Oxide","1 kg",212.4],["Demineral Water","1 litre",82.6],["EDTA - LR","1 kg",640.0],["EDTA Commercial","1 kg",280.0],["Ethanol","500 Ml",413.0],["Formalin - LR","1 litre",141.6],["Formalin Commercial","1 litre",60.0],["Iodophpur","1 litre",472.0],["O Tolidine","500 ml",360.0],["Potassium Permanganate","1 kg",531.0],["Sodium Bicarbonate - LR","1 kg",150.0],["Sodium Bicarbonate Commercial","1 kg",64.9]],"Rama Prasad Medicals":[["Povidone Iodine","1 litre",162.25]],"Neeva Aero Solutions":[["Packing Cover","Sac",10500.0]],"Sambav Enterprises":[["Rubber Band","1 kg",399.0]],"Venkateswara Lovaprasad Exports":[["Thermocol Box","Nos",171.0]]}};
-        const SEEDI = [["Alum Powder Commercial", 50, "Kg"], ["Hypo Chlorine - Commercial", 100, "Litre"], ["Bleaching Powder", 25, "Kg"], ["Formaldehyde (Commercial)", 30, "Litre"], ["Hydrocloric Acid- Commercial", 100, "Litre"], ["Iodophour", 10, "Litre"], ["Surf", 25, "Kg"], ["Sponge packets", 5, "Nos"]].map(a => ({ dept: "WATER SECTION", item: a[0], qty: a[1], unit: a[2], rate: 1 }));
         const seed = () => ({
-            mv: [{ id: "MV1", type: "ISSUE", date: "2026-11-15", site: "Unibio (India) Hatcheries Pvt Ltd", item: "Surf", unit: "Kg", qty: -5, rate: 0, dept: "WATER SECTION", by: "Demo", note: "" }, { id: "MV2", type: "ISSUE", date: "2026-11-16", site: "Unibio (India) Hatcheries Pvt Ltd", item: "Bleaching Powder", unit: "Kg", qty: -3, rate: 0, dept: "WATER SECTION", by: "Demo", note: "" }], min: {}, lock: {}, cat: {}, vendors: [
+            mv: [], min: {}, lock: {}, cat: {}, vendors: [
                 { code: "VEN-01", name: "Aquabios Enterprises", pan: "BGJPM2050G", gst: "33BGJPM2050G1ZQ", contact: "9444835500 , 7558185566", email: "", state: "Tamil Nadu", country: "India", address: "No.2&3, Brigade Building", pincode: "", ok: 1 },
                 { code: "VEN-02", name: "Priyanka Enterprises - TN", pan: "AAEFP5791P", gst: "33AAEFP5791P1ZL", contact: "", email: "", state: "Tamil Nadu", country: "India", address: "", pincode: "", ok: 1 },
                 { code: "VEN-03", name: "Southern India Aquaculture", pan: "AAJPA0129K", gst: "33AAJPA0129K1Z6", contact: "28158935 , 28158936", email: "siacsiat@gmail.com", state: "Tamil Nadu", country: "India", address: "", pincode: "", ok: 1 },
                 { code: "VEN-04", name: "Lashi Export Limited", pan: "AAACL6785A", gst: "37AAACL6785A1Z1", contact: "9849553111", email: "", state: "Andhra Pradesh", country: "India", address: "", pincode: "", ok: 1 },
                 { code: "VEN-014", name: "Sri Balaji Traders", pan: "", gst: "", contact: "", email: "", state: "Tamil Nadu", country: "India", address: "", pincode: "", ok: 1 }],
-            pos: [{ id: "1633", date: "2026-11-13", site: "Unibio (India) Hatcheries Pvt Ltd", vendor: "Sri Balaji Chemicals", ship: "MAS Aqua Techniks - Nellore", status: "Approved", rev: 0, items: SEEDI },
-            { id: "1635", date: "2026-11-16", site: "Unibio (India) Hatcheries Pvt Ltd", vendor: "Priyanka Enterprises", ship: "Unibio (India) Hatcheries Pvt Ltd", status: "Pending", rev: 0, items: [{ dept: "WATER SECTION", item: "Plain Packing Cover", qty: 12, unit: "Nos", rate: 100 }] }],
-            grns: [{ id: "GRN-1633", po: "1633", date: "2026-11-14", by: "", items: SEEDI.map(i => ({ item: i.item, poq: i.qty, rec: i.qty, acc: i.qty, reason: "Delivered" })) }],
-            bills: [{ inv: "INV-9974", date: "2026-11-14", vendor: "Sri Balaji Chemicals", po: "1633", grn: "GRN-1633", by: "" }]
+            pos: [],
+            grns: [],
+            bills: []
         });
         let S; try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) { } if (!S || !S.pos) S = seed(); if (!S.pr) S.pr = JSON.parse(JSON.stringify(PR)); const EMBEDDED_SITE_ADDRESSES = {"Unibio (India) Hatcheries Pvt Ltd":"Mugaiyur Village, Cheyyur Taluk, Chengalpattu Dt Tamil Nadu-603305.","Ravi Hatcheries":"Ekkiyarkuppam, Marakkanam,Villupuram Dt, Tamil Nadu -604303.","BMR Shrimp Hatcheries.":"Theerthavi Beach, Marakkanam, Villupuram Dt, Tamil Nadu – 604 303.","Golden Marine Harvest – Unit 6":"Chettinagar Village, Marakkanam Taluk, Villupuram Dt Tamil Nadu-604303.","Royal Hatchery":"Chettinagar, Marakkanam, Tindivanam (taluk),  Villupuram (district)-604 303.","MAS Aqua Techniks":"Venkannapalem Village, TP Gudur Mandal, Nellore Dt,Andhra Pradesh-524002.","BMR Exports":"Beach road, Ramathirtham, Nellore, Andhra Pradesh – 524 318.","Vaisakhi Bio Resources Pvt Ltd.":"Boyapalem Village,Near Mukkam, Vizhzanagaram Dist., Bhogapuram Mandalam, Andhra Pradesh-535216.","Sapthagiri Hatchery":"Danavaipeta, Thondangi Mandal. Kakinada District, Andhra Pradesh-533408."}; if (!S.siteAddresses) S.siteAddresses = {}; Object.keys(EMBEDDED_SITE_ADDRESSES).forEach(name => { if (!S.siteAddresses[name]) S.siteAddresses[name] = EMBEDDED_SITE_ADDRESSES[name]; }); if (!S.mv) S.mv = []; if (!S.min) S.min = {}; if (!S.lock) S.lock = {}; if (!S.cat) S.cat = {}; if (!S.siteAddresses) S.siteAddresses = {}; if (!Array.isArray(S.customSites)) S.customSites = [];
-        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } };
+        async function loadSharedState() {
+            const initialState = seed();
+            initialState.pr = JSON.parse(JSON.stringify(PR));
+            initialState.siteAddresses = { ...EMBEDDED_SITE_ADDRESSES };
+            initialState.customSites = [];
+            initialState.pos = [];
+            initialState.grns = [];
+            initialState.bills = [];
+            initialState.mv = [];
+
+            const { data, error } = await supabaseClient.rpc("initialize_shared_state", {
+                p_initial_data: initialState
+            });
+            if (error) throw error;
+
+            const stateRow = Array.isArray(data) ? data[0] : data;
+            if (!stateRow || !stateRow.data || !Number.isFinite(Number(stateRow.version))) {
+                throw new Error("Supabase returned an invalid shared state.");
+            }
+
+            S = stateRow.data;
+            sharedStateVersion = Number(stateRow.version);
+            stateSaveBlocked = false;
+            stateSaveQueue = Promise.resolve();
+            if (refreshSiteLists()) {
+                await save();
+                if (stateSaveBlocked) throw new Error("Could not normalize duplicate product master data.");
+            }
+        }
+
+        async function removeSeedDemoTransactions() {
+            const seededPOs = new Set(
+                S.pos.filter(p =>
+                    (String(p.id) === "1633" && p.vendor === "Sri Balaji Chemicals") ||
+                    (String(p.id) === "1635" && p.vendor === "Priyanka Enterprises")
+                ).map(p => String(p.id))
+            );
+            const before = {
+                pos: S.pos.length,
+                grns: S.grns.length,
+                bills: S.bills.length,
+                mv: S.mv.length
+            };
+            S.pos = S.pos.filter(p => !seededPOs.has(String(p.id)));
+            S.grns = S.grns.filter(g => !(String(g.id) === "GRN-1633" && seededPOs.has(String(g.po))));
+            S.bills = S.bills.filter(b => !(b.inv === "INV-9974" && seededPOs.has(String(b.po))));
+            S.mv = S.mv.filter(m =>
+                !((m.id === "MV1" || m.id === "MV2") && m.by === "Demo") &&
+                !(m.source === "GRN" && String(m.grn) === "GRN-1633" && seededPOs.has("1633"))
+            );
+
+            if (before.pos === S.pos.length && before.grns === S.grns.length &&
+                before.bills === S.bills.length && before.mv === S.mv.length) return;
+
+            await save();
+            if (stateSaveBlocked) throw new Error("Could not remove the seeded demo transactions from shared data.");
+            toast("Removed demo purchase transactions from shared data.");
+        }
+
+        function save() {
+            if (!S || !supabaseClient) return toast("Shared data is unavailable; changes were not saved.");
+            if (stateSaveBlocked) return toast("Shared data is out of date. Reload this page before making more changes.");
+
+            const snapshot = JSON.parse(JSON.stringify(S));
+            stateSaveQueue = stateSaveQueue.then(async () => {
+                if (stateSaveBlocked) return;
+                const { data, error } = await supabaseClient.rpc("save_shared_state", {
+                    p_expected_version: sharedStateVersion,
+                    p_data: snapshot
+                });
+                if (error) {
+                    stateSaveBlocked = true;
+                    toast("Shared save failed: " + error.message);
+                    return;
+                }
+                sharedStateVersion = Number(data);
+            }).catch(error => {
+                stateSaveBlocked = true;
+                toast("Shared save failed: " + error.message);
+            });
+            return stateSaveQueue;
+        }
         let cur = "dash", sel = null, D = null, V = null, G = null, mon = null, returnTo = null;
         const pos = () => S.pos, po = id => S.pos.find(p => p.id === id), grn = id => S.grns.find(g => g.id === id);
         const lineSubtotal = i => Number(i.qty || 0) * Number(i.rate || 0);
@@ -1713,7 +1762,6 @@
             ["BMR MKM", "BMR MKM"],
             ["MAS NLR", "MAS NLR"],
             ["BMR NLR", "BMR NLR"],
-            ["Vaishaki", "Vaishaki"],
             ["Sapthagiri", "Sapthagiri"],
             ["Unibio (India) Hatcheries Pvt Ltd", "Unibio (India) Hatcheries Pvt Ltd"],
             ["Ravi Hatcheries", "Ravi Hatcheries"],
@@ -1722,35 +1770,184 @@
             ["Royal Hatchery", "Royal Hatchery"],
             ["MAS Aqua Techniks", "MAS Aqua Techniks"],
             ["BMR Exports", "BMR Exports"],
-            ["Vaisakhi Bio Resources Pvt Ltd.", "Vaisakhi Bio Resources Pvt Ltd."],
+            ["Vaishaki", "Vaisakhi Bio Resources Pvt Ltd."],
             ["Sapthagiri Hatchery", "Sapthagiri Hatchery"]
         ];
-        SITES.forEach(site => {
-            const key = site[0];
-            if (!S.pr[key]) S.pr[key] = {};
-        });
-        S.customSites = S.customSites.filter(name => typeof name === "string" && name.trim() && !SITES.some(site => site[1].toLowerCase() === name.toLowerCase()));
-        S.customSites.forEach(name => SITES.push(["custom:" + name, name]));
-        const SHIP = [...new Set(SITES.map(s => s[1]).concat("MAS Aqua Techniks - Nellore"))];
-        const SITEN = [...new Set(SITES.map(s => s[1]))];
-        const siteKey = n => (SITES.find(s => s[1] === n) || [])[0];
-        const siteAddress = n => S.siteAddresses[n] || (n === SITES[0][1] ? "Mugaiyur Village,\nCheyyur Taluk,\nChengalpattu Dt,\nTamil Nadu - 603305" : "");
-        if (typeof XLSX !== "undefined" && location.protocol !== "file:") {
-            pmSyncWorkbookFile();
-            siteSyncWorkbookFile();
+        const normalizeSiteName = name => String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+        const siteMatchKey = name => normalizeSiteName(name).replace(/[^a-z0-9]/g, "");
+        const siteNameAliases = new Map([
+            [siteMatchKey("Ravi Hatcheries -Unit 2"), "Ravi Hatcheries"],
+            [siteMatchKey("Vaishaki Bio Resources Pvt Ltd."), "Vaishaki"]
+        ]);
+        function findSiteEntry(name) {
+            const key = siteMatchKey(name);
+            const alias = siteNameAliases.get(key);
+            return SITES.find(site =>
+                siteMatchKey(site[0]) === key || siteMatchKey(site[1]) === key ||
+                (alias && (site[0] === alias || site[1] === alias))
+            ) || null;
         }
+        const uniqueSiteNames = names => {
+            const seen = new Set();
+            return names.filter(name => {
+                const normalized = normalizeSiteName(name);
+                if (!normalized || seen.has(normalized)) return false;
+                seen.add(normalized);
+                return true;
+            });
+        };
+        function normalizeProductCatalog(catalog) {
+            const normalized = {};
+            let changed = false;
+            Object.keys(catalog || {}).forEach(supplierName => {
+                const supplier = String(supplierName || "").trim();
+                const products = catalog[supplierName];
+                if (!supplier || !Array.isArray(products)) {
+                    changed = true;
+                    return;
+                }
+                const canonicalSupplier = Object.keys(normalized).find(name =>
+                    normalizeSiteName(name) === normalizeSiteName(supplier)
+                ) || supplier;
+                if (canonicalSupplier !== supplierName) changed = true;
+                const list = normalized[canonicalSupplier] || (normalized[canonicalSupplier] = []);
+                products.forEach(product => {
+                    if (!Array.isArray(product)) {
+                        changed = true;
+                        return;
+                    }
+                    const existing = list.find(item =>
+                        normalizeSiteName(item[0]) === normalizeSiteName(product[0]) &&
+                        normalizeSiteName(item[1]) === normalizeSiteName(product[1])
+                    );
+                    if (!existing) {
+                        list.push(product);
+                        return;
+                    }
+                    changed = true;
+                    if (!Number(existing[2]) && Number(product[2])) existing[2] = product[2];
+                    if (!Number(existing[3]) && Number(product[3])) existing[3] = product[3];
+                    if (!String(existing[4] || "").trim() && String(product[4] || "").trim()) existing[4] = product[4];
+                });
+            });
+            return { catalog: normalized, changed };
+        }
+        function mergeProductCatalog(target, source) {
+            const merged = normalizeProductCatalog(target).catalog;
+            Object.keys(source || {}).forEach(supplierName => {
+                const supplier = String(supplierName || "").trim();
+                if (!supplier || !Array.isArray(source[supplierName])) return;
+                const canonicalSupplier = Object.keys(merged).find(name =>
+                    normalizeSiteName(name) === normalizeSiteName(supplier)
+                ) || supplier;
+                const list = merged[canonicalSupplier] || (merged[canonicalSupplier] = []);
+                source[supplierName].forEach(product => {
+                    if (!Array.isArray(product)) return;
+                    const existing = list.find(item =>
+                        normalizeSiteName(item[0]) === normalizeSiteName(product[0]) &&
+                        normalizeSiteName(item[1]) === normalizeSiteName(product[1])
+                    );
+                    if (!existing) {
+                        list.push(product);
+                    } else {
+                        if (!Number(existing[2]) && Number(product[2])) existing[2] = product[2];
+                        if (!Number(existing[3]) && Number(product[3])) existing[3] = product[3];
+                        if (!String(existing[4] || "").trim() && String(product[4] || "").trim()) existing[4] = product[4];
+                    }
+                });
+            });
+            return normalizeProductCatalog(merged).catalog;
+        }
+        let MANAGED_SITES = [], SHIP = [], SITEN = [];
+        function siteAddress(n) {
+            const key = Object.keys(S.siteAddresses || {}).find(name => normalizeSiteName(name) === normalizeSiteName(n));
+            const address = key ? String(S.siteAddresses[key] || "").trim() : "";
+            const embeddedKey = Object.keys(EMBEDDED_SITE_ADDRESSES).find(name =>
+                normalizeSiteName(name) === normalizeSiteName(n)
+            );
+            return address || (embeddedKey ? EMBEDDED_SITE_ADDRESSES[embeddedKey] : "") ||
+                (normalizeSiteName(n) === normalizeSiteName(SITES[0][1])
+                    ? "Mugaiyur Village,\nCheyyur Taluk,\nChengalpattu Dt,\nTamil Nadu - 603305"
+                    : "");
+        }
+        function refreshSiteLists() {
+            let changed = false;
+            if (!S.pr || typeof S.pr !== "object") S.pr = {};
+            if (!S.siteAddresses || typeof S.siteAddresses !== "object") S.siteAddresses = {};
+            const builtInSites = [];
+            const seen = new Set();
+            SITES.filter(site => !site[0].startsWith("custom:")).forEach(site => {
+                const normalized = normalizeSiteName(site[1]);
+                if (normalized && !seen.has(normalized)) {
+                    seen.add(normalized);
+                    builtInSites.push(site);
+                }
+            });
+            SITES.splice(0, SITES.length, ...builtInSites);
+            SITES.forEach(site => {
+                if (!S.pr[site[0]]) S.pr[site[0]] = {};
+            });
+            const legacyVaishakiKey = "Vaisakhi Bio Resources Pvt Ltd.";
+            if (S.pr[legacyVaishakiKey]) {
+                S.pr["Vaishaki"] = mergeProductCatalog(S.pr["Vaishaki"], S.pr[legacyVaishakiKey]);
+                delete S.pr[legacyVaishakiKey];
+                changed = true;
+            }
+            const customSites = Array.isArray(S.customSites)
+                ? S.customSites.filter(name => typeof name === "string")
+                : [];
+            if (!Array.isArray(S.customSites)) changed = true;
+            S.customSites = uniqueSiteNames(customSites);
+            if (S.customSites.length !== customSites.length) changed = true;
+            S.customSites = S.customSites.filter(name => {
+                const site = findSiteEntry(name);
+                if (!site || site[0] === "custom:" + name) return true;
+                const oldKey = "custom:" + name;
+                S.pr[site[0]] = mergeProductCatalog(S.pr[site[0]], S.pr[oldKey]);
+                delete S.pr[oldKey];
+                const oldAddressKey = Object.keys(S.siteAddresses).find(key =>
+                    normalizeSiteName(key) === normalizeSiteName(name)
+                );
+                if (oldAddressKey) {
+                    if (!S.siteAddresses[site[1]] && S.siteAddresses[oldAddressKey]) {
+                        S.siteAddresses[site[1]] = S.siteAddresses[oldAddressKey];
+                    }
+                    if (oldAddressKey !== site[1]) delete S.siteAddresses[oldAddressKey];
+                }
+                changed = true;
+                return false;
+            });
+            S.customSites.forEach(name => SITES.push(["custom:" + name, name]));
+            MANAGED_SITES = uniqueSiteNames(SITES.map(site => site[1]));
+            SHIP = MANAGED_SITES.filter(site => siteAddress(site));
+            SITEN = uniqueSiteNames(SITES.map(site => site[1]));
+            Object.keys(S.pr).forEach(key => {
+                const result = normalizeProductCatalog(S.pr[key]);
+                if (result.changed) changed = true;
+                S.pr[key] = result.catalog;
+            });
+            return changed;
+        }
+        refreshSiteLists();
+        const siteKey = n => (SITES.find(s => s[1] === n) || [])[0];
         const addressLines = value => String(value || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(esc).join("<br>");
         let siteDraft = { name: "", address: "" };
+        let showSitesWithoutAddress = false;
         function siteManagementView() {
-            return `<div class="top"><div><h1>Site Management</h1><div class="sub">Add sites and maintain addresses used in purchase order PDFs.</div></div></div>
+            const sites = uniqueSiteNames(MANAGED_SITES);
+            const sitesWithoutAddress = sites.filter(site => !siteAddress(site));
+            const visibleSites = showSitesWithoutAddress
+                ? sites
+                : sites.filter(site => siteAddress(site));
+            return `<div class="top"><div><h1>Site Management</h1><div class="sub">Add sites and maintain addresses used in purchase order PDFs.</div></div>${sitesWithoutAddress.length ? `<button class="btn g" onclick="showSitesWithoutAddress=!showSitesWithoutAddress;render()">${showSitesWithoutAddress ? "Hide" : "Show"} sites without addresses (${sitesWithoutAddress.length})</button>` : ""}</div>
 <div class="card"><h3>Add Site</h3><div class="grid">${f("Site name", inp(siteDraft.name, `placeholder="Enter site name" oninput="siteDraft.name=this.value"`))}${f("Address", `<textarea rows="3" placeholder="Enter complete address" oninput="siteDraft.address=this.value">${esc(siteDraft.address)}</textarea>`)}</div><div class="row" style="margin-top:12px"><button class="btn ok" onclick="addManagedSite()">Add Site</button></div></div>
 <div class="card"><h3>Import / Export Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Site Management workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="siteImportFile(this)"></label><button class="btn g" onclick="exportSiteWorkbook()">Download current site list</button></div><div class="note">Download the current sites and addresses to Excel. To update the hosted workbook, replace <b>Site_Management.xlsx</b> with the downloaded file.</div></div>
-<div class="card"><div class="tw"><table><tr><th>Site / Destination</th><th>Address</th><th></th></tr>${SHIP.map((site, i) => `<tr><td>${esc(site)}</td><td><textarea rows="3" placeholder="Enter complete address" oninput="saveSiteAddress(SHIP[${i}],this.value)" onchange="save();toast('Site address saved')">${esc(siteAddress(site))}</textarea></td><td>${S.customSites.includes(site) ? `<button class="btn g s" onclick="deleteManagedSite(SHIP[${i}])">Delete</button>` : ""}</td></tr>`).join("")}</table></div></div>
+<div class="card"><div class="tw"><table><tr><th>Site / Destination</th><th>Address</th><th></th></tr>${visibleSites.map(site => { const i = MANAGED_SITES.indexOf(site); return `<tr><td>${esc(site)}</td><td><textarea rows="3" placeholder="Enter complete address" oninput="saveSiteAddress(MANAGED_SITES[${i}],this.value)" onchange="save();toast('Site address saved');render()">${esc(siteAddress(site))}</textarea></td><td>${S.customSites.includes(site) ? `<button class="btn g s" onclick="deleteManagedSite(MANAGED_SITES[${i}])">Delete</button>` : ""}</td></tr>` }).join("") || `<tr><td colspan="3" class="note">No sites with saved addresses.</td></tr>`}</table></div></div>
 <div class="note">The PO PDF uses the selected Site as the From address, Shipping To as the delivery address, and the supplier's saved Vendor List address in the To section.</div>`
         }
         function saveSiteAddress(name, address) {
             S.siteAddresses[name] = address;
-            save();
+            refreshSiteLists();
         }
         function siteApplyWorkbook(workbook, silent = false) {
             const sheetName = workbook.SheetNames.find(name => name.toLowerCase().includes("sheet")) || workbook.SheetNames[0];
@@ -1773,20 +1970,22 @@
                 const name = String(row[siteIndex] || "").trim();
                 const address = String(row[addressIndex] || "").trim();
                 if (!name) return;
-                const existing = SITES.find(site => site[0].toLowerCase() === name.toLowerCase() || site[1].toLowerCase() === name.toLowerCase());
+                const existing = findSiteEntry(name);
+                const canonicalName = existing ? existing[1] : name;
                 if (!existing) {
-                    SITES.push(["custom:" + name, name]);
-                    if (!S.customSites.includes(name)) S.customSites.push(name);
-                    S.pr["custom:" + name] = {};
+                    SITES.push(["custom:" + canonicalName, canonicalName]);
+                    if (!S.customSites.some(site => normalizeSiteName(site) === normalizeSiteName(canonicalName))) {
+                        S.customSites.push(canonicalName);
+                    }
+                    S.pr["custom:" + canonicalName] = S.pr["custom:" + canonicalName] || {};
                     added++;
                 }
-                if (!SHIP.includes(name)) SHIP.push(name);
-                if (!SITEN.includes(name)) SITEN.push(name);
                 if (address) {
-                    if (S.siteAddresses[name] !== address) updated++;
-                    S.siteAddresses[name] = address;
+                    if (S.siteAddresses[canonicalName] !== address) updated++;
+                    S.siteAddresses[canonicalName] = address;
                 }
             });
+            refreshSiteLists();
             save();
             render();
             if (!silent) toast(`Site import complete: ${added} added, ${updated} addresses updated`);
@@ -1795,7 +1994,7 @@
             if (typeof XLSX === "undefined") return toast("Excel writer could not load. Check your internet connection.");
             try {
                 const workbook = XLSX.utils.book_new();
-                const rows = [["Site", "Address"], ...SHIP.map(name => [name, siteAddress(name)])];
+                const rows = [["Site", "Address"], ...MANAGED_SITES.map(name => [name, siteAddress(name)])];
                 XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Sheet1");
                 XLSX.writeFile(workbook, "Site_Management.xlsx");
                 toast("Downloaded Site_Management.xlsx");
@@ -1831,13 +2030,12 @@
             const name = siteDraft.name.trim(), address = siteDraft.address.trim();
             if (!name) return toast("Enter a site name");
             if (!address) return toast("Enter the site address");
-            if (SHIP.some(site => site.toLowerCase() === name.toLowerCase())) return toast("This site or destination already exists");
+            if (findSiteEntry(name) || SHIP.some(site => normalizeSiteName(site) === normalizeSiteName(name))) return toast("This site or destination already exists");
             SITES.push(["custom:" + name, name]);
-            SHIP.push(name);
-            SITEN.push(name);
             S.customSites.push(name);
             S.siteAddresses[name] = address;
             S.pr["custom:" + name] = {};
+            refreshSiteLists();
             save();
             siteDraft = { name: "", address: "" };
             toast("Site added");
@@ -1848,15 +2046,10 @@
             if (S.pos.some(p => p.site === name || p.ship === name) || S.mv.some(m => m.site === name)) return toast("Cannot delete a site used by purchase or inventory records");
             const key = "custom:" + name;
             if (Object.values(S.pr[key] || {}).some(products => products.length)) return toast("Remove this site's products from Product Master before deleting it");
-            const si = SITES.findIndex(site => site[1] === name);
-            if (si !== -1) SITES.splice(si, 1);
-            const hi = SHIP.indexOf(name);
-            if (hi !== -1) SHIP.splice(hi, 1);
-            const ni = SITEN.indexOf(name);
-            if (ni !== -1) SITEN.splice(ni, 1);
             S.customSites = S.customSites.filter(site => site !== name);
             delete S.siteAddresses[name];
             delete S.pr[key];
+            refreshSiteLists();
             if (SS === name) SS = SITEN[0];
             if (RS === name) RS = "*";
             save();
@@ -1864,12 +2057,22 @@
             render();
         }
         const dmy = (d, s = "/") => d.split("-").reverse().join(s);
-        const blankRow = () => ({ dept: "WATER SECTION", item: "", qty: "", unit: "Kg", rate: 0, gst: 0 });
+        const blankRow = () => ({ category: "", item: "", qty: "", unit: "Kg", rate: 0, gst: 0 });
         const NEW_PO_SITE = "Unibio (India) Hatcheries Pvt Ltd";
-        const defaultPOShip = () => currentUser && currentUser.site && SITEN.includes(currentUser.site) ? currentUser.site : NEW_PO_SITE;
+        const defaultPOShip = () => {
+            const preferred = currentUser && currentUser.site && SHIP.includes(currentUser.site)
+                ? currentUser.site
+                : NEW_PO_SITE;
+            return SHIP.includes(preferred) ? preferred : SHIP[0] || "";
+        };
         const blankPO = () => ({ id: null, date: today(), site: NEW_PO_SITE, vendor: "", ship: defaultPOShip(), items: [blankRow()] });
         const productSiteKey = site => site === "MAS Aqua Techniks" || site === "MAS Aqua Techniks - Nellore" ? "MAS NLR" : siteKey(site);
         const prod = d => ((S.pr[productSiteKey(d.ship)] || {})[d.vendor] || []);
+        const productCategory = (d, item) => {
+            if (!item.item) return "";
+            const product = prod(d).find(entry => entry[0] === item.item);
+            return item.category || (product && product[4]) || catOf(item.item);
+        };
         const unitOf = p => { const m = (p || "").toLowerCase(); return /litre/.test(m) ? "Litre" : /ml/.test(m) ? "ml" : /kg/.test(m) ? "Kg" : /g\b/.test(m) ? "g" : "Nos" };
         D = blankPO();
         function editPO(id, destination = "po") {
@@ -1899,17 +2102,19 @@ ${f("Date", `<input type="date" value="${d.date}" oninput="D.date=this.value">`)
 ${f("Site", `<select disabled><option selected>${esc(d.site)}</option></select>`)}
 ${f("Supplier", `<select onchange="D.vendor=this.value;D.items=[blankRow()];render()"><option value="">-- Select Supplier --</option>${opt(sup, d.vendor)}${d.vendor && !sup.includes(d.vendor) ? `<option selected>${esc(d.vendor)}</option>` : ""}</select>`)}
 ${f("Shipping To", `<select onchange="D.ship=this.value;D.vendor='';D.items=[blankRow()];render()">${opt(SHIP, d.ship)}</select>`)}</div></div>
-<div class="card"><div class="tw"><table><tr><th>Department</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>GST %</th><th>GST Amount</th><th>Total</th></tr>
-${d.items.map((it, i) => `<tr><td>${inp(it.dept, `oninput="D.items[${i}].dept=this.value"`)}</td><td><select onchange="pickP(${i},this.value)"><option value="">-- Product --</option>${it.item && !prod(d).some(p => p[0] === it.item) ? `<option value="" selected>${esc(it.item)}</option>` : ""}${prod(d).map((p, k) => `<option value="${k}" ${p[0] === it.item ? "selected" : ""}>${esc(p[0])} (${esc(p[1])})</option>`).join("")}</select></td><td><input type="number" min="0" value="${it.qty}" oninput="U(${i},'qty',+this.value)"></td><td><select onchange="U(${i},'unit',this.value)">${opt(["Kg", "g", "Litre", "ml", "Nos"], it.unit)}</select></td><td><input type="number" min="0" step="any" value="${it.rate}" oninput="U(${i},'rate',+this.value)"></td><td><input type="number" min="0" max="100" step="0.01" value="${it.gst || 0}" oninput="U(${i},'gst',+this.value)"></td><td id="g${i}">${inr(gstAmount(it))}</td><td id="a${i}">${inr(lineTotal(it))}</td></tr>`).join("")}
+<div class="card"><div class="tw"><table><tr><th>Category</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>GST %</th><th>GST Amount</th><th>Total</th></tr>
+${d.items.map((it, i) => `<tr><td>${esc(productCategory(d, it))}</td><td><select onchange="pickP(${i},this.value)"><option value="">-- Product --</option>${it.item && !prod(d).some(p => p[0] === it.item) ? `<option value="" selected>${esc(it.item)}</option>` : ""}${prod(d).map((p, k) => `<option value="${k}" ${p[0] === it.item ? "selected" : ""}>${esc(p[0])} (${esc(p[1])})</option>`).join("")}</select></td><td><input type="number" min="0" value="${it.qty}" oninput="U(${i},'qty',+this.value)"></td><td><select onchange="U(${i},'unit',this.value)">${opt(["Kg", "g", "Litre", "ml", "Nos"], it.unit)}</select></td><td><input type="number" min="0" step="any" value="${it.rate}" oninput="U(${i},'rate',+this.value)"></td><td><input type="number" min="0" max="100" step="0.01" value="${it.gst || 0}" oninput="U(${i},'gst',+this.value)"></td><td id="g${i}">${inr(gstAmount(it))}</td><td id="a${i}">${inr(lineTotal(it))}</td></tr>`).join("")}
 <tr class="tot"><td colspan="5">Subtotal</td><td></td><td></td><td id="subtotal">${inr(subtotal(d))}</td></tr>
 <tr class="tot"><td colspan="5">GST Total</td><td></td><td></td><td id="gsttot">${inr(gstTotal(d))}</td></tr>
 <tr class="tot"><td colspan="5">Grand Total</td><td></td><td></td><td id="tot">${inr(total(d))}</td></tr></table></div>
 <div class="row" style="margin-top:10px"><button class="btn g" onclick="D.items.push(blankRow());render()">+ Add Row</button><button class="btn g" onclick="if(D.items.length>1){D.items.pop();render()}">- Delete Row</button></div></div>`}
         function U(i, k, v) { D.items[i][k] = v; const t = D.items[i]; document.getElementById("g" + i).textContent = inr(gstAmount(t)); document.getElementById("a" + i).textContent = inr(lineTotal(t)); document.getElementById("subtotal").textContent = inr(subtotal(D)); document.getElementById("gsttot").textContent = inr(gstTotal(D)); document.getElementById("tot").textContent = inr(total(D)) }
-        function pickP(i, k) { const p = prod(D)[k]; if (!p) return; D.items[i] = { ...D.items[i], item: p[0], unit: unitOf(p[1]), rate: p[2], gst: p[3] || 0 }; render() }
+        function pickP(i, k) { const p = prod(D)[k]; if (!p) return; D.items[i] = { ...D.items[i], category: p[4] || catOf(p[0]), item: p[0], unit: unitOf(p[1]), rate: p[2], gst: p[3] || 0 }; render() }
         function sendPO() {
             if (!D.vendor) return toast("Select a supplier"); if (!D.items.every(i => i.item && i.qty > 0)) return toast("Choose product and quantity on every row");
+            if (!D.id && !SHIP.includes(D.ship)) return toast("Select a valid Shipping To site");
             if (D.items.some(i => !Number.isFinite(Number(i.gst)) || Number(i.gst) < 0 || Number(i.gst) > 100)) return toast("GST must be between 0% and 100%");
+            D.items = D.items.map(item => ({ ...item, category: productCategory(D, item) }));
             const wasEditing = !!D.id;
             if (D.id) { const p = po(D.id); Object.assign(p, JSON.parse(JSON.stringify(D)), { status: "Pending", rev: (p.rev || 0) + 1 }) }
             else { const n = Math.max(1635, ...S.pos.map(p => +p.id || 0)) + 1; S.pos.push({ ...JSON.parse(JSON.stringify(D)), id: String(n), status: "Pending", rev: 0 }) }
@@ -1945,7 +2150,7 @@ ${rows.slice().reverse().map((p, i) => `<tr><td>${i + 1}</td><td>${p.id}</td><td
             const ps = S.pos.filter(p => p.status === "Pending"), vs = S.vendors.filter(v => !v.ok && !v.rej);
             return `<div class="top"><div><h1>Pending Approvals</h1><div class="sub">Review, edit if anything was missed, and approve or reject pending POs and vendors.</div></div></div>` +
                 (ps.length ? ps.map(p => `<div class="card"><div class="alert">PO yet to be Approved · PO #${p.id}${p.rev ? " (Rev " + p.rev + ")" : ""}</div><div class="grid">${[["PO date", dmy(p.date)], ["PO No", p.id], ["Site", p.site], ["Supplier", p.vendor], ["Ship To", p.ship]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div>
-<div class="tw"><table><tr><th>Department</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>GST %</th><th>GST Amount</th><th>Amount</th></tr>${p.items.map(i => `<tr><td>${esc(i.dept)}</td><td>${esc(i.item)}</td><td>${i.qty}</td><td>${esc(i.unit)}</td><td>${i.rate}</td><td>${Number(i.gst || 0).toFixed(2)}%</td><td>${inr(gstAmount(i))}</td><td>${inr(lineTotal(i))}</td></tr>`).join("")}<tr class="tot"><td colspan="7">Subtotal</td><td>${inr(subtotal(p))}</td></tr><tr class="tot"><td colspan="7">GST Total</td><td>${inr(gstTotal(p))}</td></tr><tr class="tot"><td colspan="7">Grand Total</td><td>${inr(total(p))}</td></tr></table></div>
+<div class="tw"><table><tr><th>Category</th><th>Product</th><th>Qty</th><th>Units</th><th>Unit Price</th><th>GST %</th><th>GST Amount</th><th>Amount</th></tr>${p.items.map(i => `<tr><td>${esc(productCategory(p, i))}</td><td>${esc(i.item)}</td><td>${i.qty}</td><td>${esc(i.unit)}</td><td>${i.rate}</td><td>${Number(i.gst || 0).toFixed(2)}%</td><td>${inr(gstAmount(i))}</td><td>${inr(lineTotal(i))}</td></tr>`).join("")}<tr class="tot"><td colspan="7">Subtotal</td><td>${inr(subtotal(p))}</td></tr><tr class="tot"><td colspan="7">GST Total</td><td>${inr(gstTotal(p))}</td></tr><tr class="tot"><td colspan="7">Grand Total</td><td>${inr(total(p))}</td></tr></table></div>
 <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn g" onclick="returnTo='appr';go('pod','${p.id}')">View PO</button><button class="btn g" onclick="editFromAppr('${p.id}')" style="font-weight:600;border-color:var(--acc);color:var(--acc)">✏️ Edit PO</button><button class="btn ok" onclick="decide('po','${p.id}','Approved')">Approve</button><button class="btn g" onclick="decide('po','${p.id}','Rejected')" style="color:var(--bad);border-color:var(--bad)">Reject</button></div></div>`).join("") : `<div class="card note">No POs waiting.</div>`) +
                 vs.map(v => `<div class="card"><div class="alert">Vendor yet to be Approved</div><div class="grid">${[["Vendor Code", v.code], ["Vendor Name", v.name], ["Address", v.address], ["State", v.state], ["Country", v.country], ["Pincode", v.pincode], ["PAN", v.pan], ["GST", v.gst]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ok" onclick="decide('v','${v.code}',1)">Approve</button><button class="btn g" onclick="decide('v','${v.code}',0)">Reject</button></div></div>`).join("")
         }
@@ -1960,6 +2165,7 @@ ${rows.slice().reverse().map((p, i) => `<tr><td>${i + 1}</td><td>${p.id}</td><td
         }
 
         /* ---------- GRN ---------- */
+        const grnRejectedQty = item => Math.max(0, Number(item.rec || 0) - Number(item.acc || 0));
         function grnView() {
             const open = S.pos.filter(p => p.status === "Approved" && (!poGrn(p.id) || (G && G.id && poGrn(p.id)?.id === G.id)));
             if (!G) G = { po: open[0]?.id || "", date: today(), by: (currentUser ? currentUser.name : ""), items: [] };
@@ -1969,13 +2175,13 @@ ${rows.slice().reverse().map((p, i) => `<tr><td>${i + 1}</td><td>${p.id}</td><td
 <div class="card"><h3>Receipt details</h3><div class="grid">${f("GRN date", `<input type="date" value="${G.date}" oninput="G.date=this.value">`)}
 ${f("PO reference", `<select ${G.id ? "disabled" : ""} onchange="G.po=this.value;G.items=[];render()"><option value="">Select approved PO</option>${open.map(o => `<option ${o.id === G.po ? "selected" : ""}>${o.id}</option>`).join("")}</select>`)}
 ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("Received by", inp(G.by, `placeholder="Enter name" oninput="G.by=this.value"`))}</div></div>
-<div class="card"><h3>Line items</h3><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason</th></tr>
-${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input type="number" min="0" value="${i.rec}" oninput="GU(${k},'rec',+this.value)"></td><td><input type="number" min="0" value="${i.acc}" oninput="GU(${k},'acc',+this.value)"></td><td id="rj${k}">${i.rec - i.acc || ""}</td><td>${inp(i.reason, `oninput="G.items[${k}].reason=this.value"`)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">${open.length ? "Select a PO" : "No approved PO is waiting for a GRN."}</td></tr>`}</table></div>
+<div class="card"><h3>Line items</h3><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason / comments</th></tr>
+${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input type="number" min="0" value="${i.rec}" oninput="GU(${k},'rec',+this.value)"></td><td><input type="number" min="0" value="${i.acc}" oninput="GU(${k},'acc',+this.value)"></td><td id="rj${k}">${grnRejectedQty(i)}</td><td><textarea rows="2" placeholder="Add comments about this item" oninput="G.items[${k}].reason=this.value">${esc(i.reason || "")}</textarea></td></tr>`).join("") || `<tr><td colspan="6" class="note">${open.length ? "Select a PO" : "No approved PO is waiting for a GRN."}</td></tr>`}</table></div>
 <div class="note">Bill cannot be entered until this GRN is submitted.</div></div>`}
-        function GU(k, key, v) { G.items[k][key] = v; document.getElementById("rj" + k).textContent = G.items[k].rec - G.items[k].acc || "" }
+        function GU(k, key, v) { G.items[k][key] = v; document.getElementById("rj" + k).textContent = grnRejectedQty(G.items[k]) }
         function sendGRN() {
             if (!G.po) return toast("Select a PO"); if (!G.by.trim()) return toast("Enter who received the goods"); if (G.items.some(i => i.acc > i.rec)) return toast("Accepted cannot exceed received"); const gp = po(G.po); if (gp && locked(G.date, stockSite(gp))) return toast("Stock month is approved and locked for this site");
-            if (G.items.some(i => i.rec > i.acc && !i.reason)) return toast("Give a reason for rejected qty");
+            if (G.items.some(i => i.rec > i.acc && !String(i.reason || "").trim())) return toast("Give a reason for rejected qty");
             if (G.id) {
                 const g = grn(G.id); if (!g) return toast("GRN not found");
                 Object.assign(g, { po: G.po, date: G.date, by: G.by, items: JSON.parse(JSON.stringify(G.items)) });
@@ -2014,7 +2220,7 @@ ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input 
             const g = grn(sel); if (!g) return go("status");
             return `<div class="top"><div><h1>Goods Receipt Note</h1><div class="sub">${g.id}</div></div><div class="row"><button class="btn g s" onclick="editGRN('${g.id}')">Edit</button><button class="btn g s" onclick="delGRN('${g.id}')" style="color:var(--bad);border-color:var(--bad)">Delete</button><button class="btn" onclick="window.print()">Download Receipt</button></div></div>
 <div class="card"><div class="grid">${[["GRN date", g.date], ["PO reference", g.po], ["Vendor", po(g.po)?.vendor], ["Received by", g.by]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div></div>
-<div class="card"><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason</th></tr>${g.items.map(i => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td>${i.rec}</td><td>${i.acc}</td><td>${i.rec - i.acc || ""}</td><td>${esc(i.reason)}</td></tr>`).join("")}</table></div></div>`
+<div class="card"><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason / comments</th></tr>${g.items.map(i => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td>${i.rec}</td><td>${i.acc}</td><td>${grnRejectedQty(i)}</td><td style="white-space:pre-wrap">${esc(i.reason || "")}</td></tr>`).join("")}</table></div></div>`
         }
 
         /* ---------- Bill entry ---------- */
@@ -2384,7 +2590,7 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
             if (!Number.isFinite(price) || price < 0) return toast("Enter a valid unit price");
             if (!Number.isFinite(gst) || gst < 0 || gst > 100) return toast("GST must be between 0% and 100%");
             const ex = m[su] || (m[su] = []); if (ex.some(p => p[0].toLowerCase() === nm.toLowerCase() && p[1] === pk)) return toast("Product already exists");
-            ex.push([nm, pk, price, gst]); save(); toast("Product added"); PM = { ...PM, sup: su, nsup: "", name: "", pack: "", price: "", gst: "" }; render()
+            ex.push([nm, pk, price, gst, guessCat(nm)]); save(); toast("Product added"); PM = { ...PM, sup: su, nsup: "", name: "", pack: "", price: "", gst: "" }; render()
         }
         function pmPrice(si, pi, v) {
             const price = v === "" ? 0 : Number(v);
@@ -2397,7 +2603,7 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
             const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]][pi][3] = gst; save(); toast("GST updated")
         }
         function pmDel(si, pi) { const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]].splice(pi, 1); save(); render() }
-        function pmApplyWorkbook(workbook, silent = false) {
+        async function pmApplyWorkbook(workbook, silent = false) {
             let added = 0, updated = 0, skipped = 0;
 
             workbook.SheetNames.forEach(sheetName => {
@@ -2429,17 +2635,16 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
                     rows.slice(1).forEach(row => {
                         const siteName = siteIndex >= 0 ? String(row[siteIndex] || "").trim() : sheetName;
                         if (!siteName) return;
-                        lastSiteName = siteName;
-                        let site = SITES.find(s => s[0].toLowerCase() === siteName.toLowerCase() || s[1].toLowerCase() === siteName.toLowerCase());
+                        let site = findSiteEntry(siteName);
                         if (!site) {
-                            const key = "custom:" + siteName;
-                            site = [key, siteName];
+                            const canonicalName = siteName.trim();
+                            const key = "custom:" + canonicalName;
+                            site = [key, canonicalName];
                             SITES.push(site);
-                            if (!SHIP.includes(siteName)) SHIP.push(siteName);
-                            if (!SITEN.includes(siteName)) SITEN.push(siteName);
-                            if (!S.customSites.includes(siteName)) S.customSites.push(siteName);
-                            if (!S.siteAddresses[siteName]) S.siteAddresses[siteName] = "";
+                            if (!S.customSites.some(name => normalizeSiteName(name) === normalizeSiteName(canonicalName))) S.customSites.push(canonicalName);
+                            if (!S.siteAddresses[canonicalName]) S.siteAddresses[canonicalName] = "";
                         }
+                        lastSiteName = site[1];
                         const key = site[0];
                         let productsBySupplier;
                         if (groupedProducts) {
@@ -2451,7 +2656,8 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
                         const product = String(row[productIndex] || "").trim();
                         const unit = String(row[unitIndex] || "").trim();
                         const supplier = String(row[supplierIndex] || "").trim();
-                        if (!product || !supplier || (categoryIndex >= 0 && !String(row[categoryIndex] || "").trim())) return;
+                        const category = categoryIndex >= 0 ? String(row[categoryIndex] || "").trim() : "";
+                        if (!product || !supplier || (categoryIndex >= 0 && !category)) return;
 
                         let price = updatedPriceIndex >= 0 ? row[updatedPriceIndex] : "";
                         if (price === "" || price == null) price = priceIndex >= 0 ? row[priceIndex] : "";
@@ -2463,13 +2669,16 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
                         const numericGstAmount = gstAmountValue === "" || gstAmountValue == null ? 0 : Number(String(gstAmountValue).replace(/,/g, "").trim());
                         if (!Number.isFinite(numericGstAmount) || numericGstAmount < 0) return;
 
-                        const list = productsBySupplier[supplier] || (productsBySupplier[supplier] = []);
+                        const supplierKey = Object.keys(productsBySupplier).find(name =>
+                            normalizeSiteName(name) === normalizeSiteName(supplier)
+                        ) || supplier;
+                        const list = productsBySupplier[supplierKey] || (productsBySupplier[supplierKey] = []);
                         if (groupedProducts) {
                             const imported = list.find(p =>
                                 String(p[0]).trim().toLowerCase() === product.toLowerCase() &&
                                 String(p[1]).trim().toLowerCase() === unit.toLowerCase()
                             );
-                            const values = [product, unit, numericPrice, numericGstAmount, hasPrice, hasGstAmount];
+                            const values = [product, unit, numericPrice, numericGstAmount, hasPrice, hasGstAmount, category];
                             if (imported) imported.splice(0, imported.length, ...values);
                             else list.push(values);
                             return;
@@ -2482,14 +2691,16 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
                         const nextGst = hasGstAmount && nextPrice > 0
                             ? Number((numericGstAmount / nextPrice * 100).toFixed(2))
                             : existing ? existing[3] || 0 : 0;
+                        const nextCategory = category || (existing && existing[4]) || "";
                         if (existing) {
-                            if (existing[2] !== nextPrice || (existing[3] || 0) !== nextGst) {
+                            if (existing[2] !== nextPrice || (existing[3] || 0) !== nextGst || String(existing[4] || "") !== nextCategory) {
                                 existing[2] = nextPrice;
                                 existing[3] = nextGst;
+                                existing[4] = nextCategory;
                                 if (!groupedProducts) updated++;
                             }
                         } else {
-                            list.push([product, unit, nextPrice, nextGst]);
+                            list.push([product, unit, nextPrice, nextGst, nextCategory]);
                             if (!groupedProducts) added++;
                         }
                     });
@@ -2498,8 +2709,11 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
                         groupedProducts.forEach((products, key) => {
                             const current = S.pr[key] || {};
                             Object.keys(products).forEach(supplier => {
+                                    const currentSupplier = Object.keys(current).find(name =>
+                                        normalizeSiteName(name) === normalizeSiteName(supplier)
+                                    );
                                 products[supplier] = products[supplier].map(row => {
-                                    const existing = (current[supplier] || []).find(p =>
+                                        const existing = (current[currentSupplier] || []).find(p =>
                                         String(p[0]).trim().toLowerCase() === row[0].toLowerCase() &&
                                         String(p[1]).trim().toLowerCase() === row[1].toLowerCase()
                                     );
@@ -2507,16 +2721,17 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
                                     const gst = row[5] && price > 0
                                         ? Number((row[3] / price * 100).toFixed(2))
                                         : existing ? existing[3] || 0 : 0;
-                                    const product = [row[0], row[1], price, gst];
+                                    const category = row[6] || (existing && existing[4]) || "";
+                                    const product = [row[0], row[1], price, gst, category];
                                     if (existing) {
-                                        if (existing[2] !== product[2] || (existing[3] || 0) !== product[3]) updated++;
+                                        if (existing[2] !== product[2] || (existing[3] || 0) !== product[3] || String(existing[4] || "") !== product[4]) updated++;
                                     } else {
                                         added++;
                                     }
                                     return product;
                                 });
                             });
-                            S.pr[key] = products;
+                            S.pr[key] = normalizeProductCatalog(products).catalog;
                         });
                     }
                     PM.site = lastSiteName;
@@ -2524,8 +2739,13 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
             if (S.pr["BMR MKM"]) S.pr["MKM-OS"] = S.pr["BMR MKM"];
             if (S.pr["BMR NLR"]) S.pr["NLR-OS"] = S.pr["BMR NLR"];
             if (S.pr["Vaishaki"]) S.pr["KKD-OS"] = S.pr["Vaishaki"];
+            Object.keys(S.pr).forEach(key => {
+                S.pr[key] = normalizeProductCatalog(S.pr[key]).catalog;
+            });
 
-            save();
+            refreshSiteLists();
+            await save();
+            if (stateSaveBlocked) throw new Error("Shared save failed while syncing the product workbook.");
             render();
             if (!silent) toast(`Excel import complete: ${added} added, ${updated} updated${skipped ? `, ${skipped} sheets skipped` : ""}`);
             return { added, updated, skipped };
@@ -2547,7 +2767,7 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
                         products[supplier].forEach(product => {
                             hasProducts = true;
                             const gstAmountValue = product[2] * Number(product[3] || 0) / 100;
-                            rows.push([name, serial++, catOf(product[0]), product[0], product[1], supplier, product[2], product[2], gstAmountValue, product[2] + gstAmountValue]);
+                            rows.push([name, serial++, product[4] || catOf(product[0]), product[0], product[1], supplier, product[2], product[2], gstAmountValue, product[2] + gstAmountValue]);
                         });
                     });
                     if (!hasProducts) rows.push([name, "", "", "", "", "", "", "", "", ""]);
@@ -2561,14 +2781,21 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
             }
         }
         async function pmSyncWorkbookFile() {
-            if (typeof XLSX === "undefined") return;
+            if (typeof XLSX === "undefined") {
+                toast("Product master sync unavailable: Excel reader could not load.");
+                return;
+            }
             try {
                 const response = await fetch("./Product_Master_All_Sites.xlsx", { cache: "no-store" });
-                if (!response.ok) return;
+                if (!response.ok) {
+                    toast("Product master workbook not found; restore Product_Master_All_Sites.xlsx to load its GST and price values.");
+                    return;
+                }
                 const workbook = XLSX.read(await response.arrayBuffer(), { type: "array" });
-                pmApplyWorkbook(workbook, true);
+                await pmApplyWorkbook(workbook, true);
             } catch (error) {
-                console.warn("Product master workbook was not available for automatic sync", error);
+                console.error("Product master workbook sync failed", error);
+                toast("Product master sync failed: " + error.message);
             }
         }
         async function pmImportFile(input) {
@@ -2577,7 +2804,7 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
 
             try {
                 const workbook = XLSX.read(await input.files[0].arrayBuffer(), { type: "array" });
-                pmApplyWorkbook(workbook, false);
+                await pmApplyWorkbook(workbook, false);
                 input.value = "";
             } catch (error) {
                 console.error(error);
@@ -2667,8 +2894,6 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
             });
             if (changed) save();
         }
-        reconcileGRNStock();
-
         /* every stock movement: accepted GRN qty comes in automatically; direct IN, OUT, opening and count entries are in Stock Entry */
         function allMoves() {
             const a = [];
@@ -2759,8 +2984,8 @@ ${ms.map(m => `<tr><td>${dmy(m.d)}</td><td>${TL[m.t]}</td><td>${esc(m.ref)}</td>
         function ledgerView() {
             const [item, unit] = dec(sel).split("|"); let b = 0;
             const ms = allMoves().filter(m => m.site === SS && m.item === item && m.unit === unit);
-            return `<div class="top"><div><h1>${esc(item)}</h1><div class="sub">Stock ledger · ${esc(SS)} · ${esc(unit)} · ${esc(catOf(item))}</div></div><button class="btn g" onclick="go('stock')">← Back to register</button></div>
-<div class="card"><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Ref</th><th>Dept / By</th><th>Note</th><th>In</th><th>Out</th><th>Balance</th></tr>
+            return `<div class="top"><div><h1>${esc(item)}</h1><div class="sub">Stock ledger · ${esc(SS)} · ${esc(unit)} · ${esc(catOf(item))}</div></div><div class="row"><button class="btn" onclick="window.print()">Download PDF</button><button class="btn g" onclick="go('stock')">← Back to register</button></div></div>
+<div class="card"><div class="print-only"><h2>${esc(item)} · Stock Ledger</h2><p>${esc(SS)} · ${esc(unit)} · ${esc(catOf(item))}</p></div><div class="tw"><table><tr><th>Date</th><th>Type</th><th>Ref</th><th>Dept / By</th><th>Note</th><th>In</th><th>Out</th><th>Balance</th></tr>
 ${ms.map(m => { b = r3(b + m.q); return `<tr><td>${dmy(m.d)}</td><td>${TL[m.t]}</td><td>${esc(m.ref)}</td><td>${esc([m.dept, m.by].filter(Boolean).join(" / "))}</td><td>${esc(m.note)}</td><td>${m.q > 0 ? num(m.q, 3) : ""}</td><td>${m.q < 0 ? num(-m.q, 3) : ""}</td><td><b>${num(b, 3)}</b></td></tr>` }).join("") || `<tr><td colspan="8" class="note">No movements.</td></tr>`}</table></div></div>`
         }
 

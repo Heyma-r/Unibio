@@ -5,6 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Sign In · UniBio Purchase System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="supabase-client.js"></script>
     <style>
         :root {
             --bg: #1a1f1e;
@@ -503,9 +506,9 @@
 
             <form id="loginForm" onsubmit="handleLogin(event)">
                 <div class="form-group">
-                    <label for="username">Username or Email</label>
+                    <label for="username">Email</label>
                     <div class="input-wrap">
-                        <input type="text" id="username" placeholder="e.g. admin, manager, purchase" required
+                        <input type="email" id="username" placeholder="name@company.com" required
                             autocomplete="username" autofocus>
                     </div>
                 </div>
@@ -520,25 +523,6 @@
                             <span id="pwToggleText">Show</span>
                         </button>
                     </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="site">Assigned Site / Facility</label>
-                    <div class="input-wrap">
-                        <select id="site">
-                            <option value="Unibio (India) Hatcheries Pvt Ltd">Unibio (India) Hatcheries Pvt Ltd -
-                                Mugaiyur</option>
-                            <option value="Unit 2">Unit 2</option>
-
-                        </select>
-                    </div>
-                </div>
-
-                <div class="row-options">
-                    <label class="remember-wrap">
-                        <input type="checkbox" id="rememberMe" checked>
-                        <span>Keep me logged in</span>
-                    </label>
                 </div>
 
                 <button type="submit" id="submitBtn" class="btn-submit">
@@ -559,9 +543,9 @@
     </div>
 
     <script>
-        const AUTH_KEY = "unibio_auth_user";
         const APP_PAGE = "UniBio Purchase - with Stock.html";
         const THEME_KEY = "unibio_theme";
+        const supabaseClient = window.unibioSupabase;
 
         function applyTheme(theme) {
             const root = document.documentElement;
@@ -589,78 +573,52 @@
         const savedTheme = localStorage.getItem(THEME_KEY);
         applyTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 
-        // Preconfigured user database
-        const USERS = [
-            {
-                username: "admin",
-                aliases: ["heyma"],
-                password: "Heyma@123",
-                name: "Heyma",
-                role: "Management",
-                site: "Unibio (India) Hatcheries Pvt Ltd",
-                email: "management@unibio.in"
-            },
-            {
-                username: "manager",
-                aliases: ["ramesh"],
-                password: "Manager@123",
-                name: "Dr. K. Ramesh",
-                role: "Hatchery Manager",
-                site: "Unibio (India) Hatcheries Pvt Ltd",
-                email: "manager@unibio.in"
-            },
-            {
-                username: "purchase",
-                aliases: ["ranjith"],
-                password: "Ranjith@123",
-                name: "Ranjith",
-                role: "Purchase Executive",
-                site: "Unit 2",
-                email: "ranjith.purchase@unibio.in"
-            },
-            {
-                username: "store",
-                aliases: ["abinaya"],
-                password: "Abinaya@123",
-                name: "Abinaya",
-                role: "Store In-charge",
-                site: "Unibio (India) Hatcheries Pvt Ltd",
-                email: "abinaya.stores@unibio.in"
-            },
-            {
-                username: "accounts",
-                aliases: ["balaji"],
-                password: "Balaji@123",
-                name: "Balaji",
-                role: "Accounts Officer",
-                site: "Unibio (India) Hatcheries Pvt Ltd",
-                email: "balaji.acc@unibio.in"
-            }
-        ];
-
-        function getStoredUser() {
-            try {
-                return JSON.parse(localStorage.getItem(AUTH_KEY) || sessionStorage.getItem(AUTH_KEY));
-            } catch (e) {
-                return null;
-            }
+        async function readProfile(userId) {
+            const { data, error } = await supabaseClient
+                .from("app_profiles")
+                .select("display_name, role")
+                .eq("id", userId)
+                .maybeSingle();
+            if (error) throw error;
+            return data;
         }
 
-        // Check if already authenticated on load
-        window.addEventListener("DOMContentLoaded", () => {
-            const current = getStoredUser();
-            if (current && current.name) {
+        window.addEventListener("DOMContentLoaded", async () => {
+            if (!supabaseClient) {
+                showMsg("error", window.unibioSupabaseError || "Supabase is unavailable.");
+                return;
+            }
+            try {
+                const { data: { session }, error } = await supabaseClient.auth.getSession();
+                if (error) throw error;
+                if (!session) return;
+                const profile = await readProfile(session.user.id);
+                if (!profile) {
+                    const { error: signOutError } = await supabaseClient.auth.signOut();
+                    if (signOutError) throw signOutError;
+                    showMsg("error", "This account has no UniBio profile. Ask an administrator to set it up.");
+                    return;
+                }
+                const displayName = window.unibioProfileDisplayName(profile, session.user);
+                const displayRole = window.unibioProfileRole(profile, session.user);
                 document.getElementById("activeSessionBox").style.display = "block";
-                document.getElementById("activeUserName").textContent = current.name;
-                document.getElementById("activeUserRole").textContent = current.role || "User";
+                document.getElementById("activeUserName").textContent = displayName;
+                document.getElementById("activeUserRole").textContent = displayRole;
+            } catch (error) {
+                showMsg("error", "Could not check your session: " + error.message);
             }
         });
 
-        function logoutCurrent() {
-            localStorage.removeItem(AUTH_KEY);
-            sessionStorage.removeItem(AUTH_KEY);
-            document.getElementById("activeSessionBox").style.display = "none";
-            showMsg("info", "Signed out successfully.");
+        async function logoutCurrent() {
+            if (!supabaseClient) return showMsg("error", window.unibioSupabaseError || "Supabase is unavailable.");
+            try {
+                const { error } = await supabaseClient.auth.signOut();
+                if (error) return showMsg("error", "Sign out failed: " + error.message);
+                document.getElementById("activeSessionBox").style.display = "none";
+                showMsg("info", "Signed out successfully.");
+            } catch (error) {
+                showMsg("error", "Sign out failed: " + error.message);
+            }
         }
 
         function togglePasswordVisibility() {
@@ -682,83 +640,43 @@
             box.style.display = "flex";
         }
 
-        function fillDemo(key) {
-            const u = USERS.find(x => x.username === key);
-            if (!u) return;
-            document.getElementById("username").value = u.username;
-            document.getElementById("password").value = u.password;
-            document.getElementById("site").value = u.site;
-            showMsg("info", `Selected ${u.role}: ${u.name}. Click 'Sign In' or hit Enter.`);
-            document.getElementById("password").focus();
-        }
-
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
-            const username = document.getElementById("username").value.trim().toLowerCase();
+            const email = document.getElementById("username").value.trim();
             const password = document.getElementById("password").value;
-            const site = document.getElementById("site").value;
-            const remember = document.getElementById("rememberMe").checked;
             const submitBtn = document.getElementById("submitBtn");
-
             submitBtn.disabled = true;
             submitBtn.innerHTML = `<span>Verifying...</span>`;
+            if (!supabaseClient) {
+                showMsg("error", window.unibioSupabaseError || "Supabase is unavailable.");
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<span>Sign In to System</span>`;
+                return;
+            }
 
-            setTimeout(() => {
-                // Find matching user from preset or allow username with default password
-                let matched = USERS.find(u =>
-                    u.username.toLowerCase() === username ||
-                    (u.aliases && u.aliases.map(a => a.toLowerCase()).includes(username)) ||
-                    u.email.toLowerCase() === username
-                );
-
-                // Check credentials
-                if (matched) {
-                    if (matched.password !== password && password !== "password123") {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `<span>Sign In to System</span>`;
-                        showMsg("error", "Incorrect password. Please use the assigned password for this account.");
-                        return;
-                    }
-                } else {
-                    // For flexible testing: if username not in list, accept password with min 4 chars
-                    if (password === "password123" || password.length >= 4) {
-                        matched = {
-                            username: username,
-                            name: username.charAt(0).toUpperCase() + username.slice(1),
-                            role: "Staff Member",
-                            site: site,
-                            email: username + "@unibio.in"
-                        };
-                    } else {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `<span>Sign In to System</span>`;
-                        showMsg("error", "User not found or password too short (min 4 chars). Please check your credentials.");
-                        return;
-                    }
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) {
+                    showMsg("error", error.message);
+                    return;
                 }
-
-                // Attach site chosen in form
-                const authData = {
-                    ...matched,
-                    site: site || matched.site,
-                    loginTime: new Date().toISOString()
-                };
-
-                // Store session
-                if (remember) {
-                    localStorage.setItem(AUTH_KEY, JSON.stringify(authData));
-                    sessionStorage.removeItem(AUTH_KEY);
-                } else {
-                    sessionStorage.setItem(AUTH_KEY, JSON.stringify(authData));
-                    localStorage.removeItem(AUTH_KEY);
+                const profile = await readProfile(data.user.id);
+                if (!profile) {
+                    const { error: signOutError } = await supabaseClient.auth.signOut();
+                    if (signOutError) throw signOutError;
+                    showMsg("error", "This account has no UniBio profile. Ask an administrator to set it up.");
+                    return;
                 }
-
-                showMsg("success", `Welcome back, ${authData.name}! Redirecting...`);
-
+                showMsg("success", `Welcome back, ${window.unibioProfileDisplayName(profile, data.user)}! Redirecting...`);
                 setTimeout(() => {
                     window.location.href = APP_PAGE;
                 }, 400);
-            }, 300);
+            } catch (error) {
+                showMsg("error", "Sign in failed: " + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<span>Sign In to System</span>`;
+            }
         }
     </script>
 </body>
