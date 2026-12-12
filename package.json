@@ -1,0 +1,15 @@
+{
+  "name": "unibio",
+  "version": "1.0.0",
+  "description": "The app uses Supabase Auth and a shared JSONB state row. All staff with configured accounts can access the same app data. The browser only contains the Supabase project URL and public anon key; never put a `service_role` key in this app.",
+  "main": "supabase-client.js",
+  "scripts": {
+    "test": "node tests/run-tests.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

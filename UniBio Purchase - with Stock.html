@@ -2122,7 +2122,7 @@ ${d.items.map((it, i) => `<tr><td>${esc(productCategory(d, it))}</td><td><select
             const dest = returnTo || "po";
             returnTo = null;
             toast(dest === "appr" ? "PO updated successfully and returned to Approvals" : wasEditing ? "PO revised and sent for approval" : "PO saved and sent to Hatchery Manager for approval");
-            D = blankPO(); cur = dest; mon = null; render();
+            const savedDate = D.date; D = blankPO(); cur = dest; yr = savedDate.slice(0, 4); mon = +savedDate.slice(5, 7) - 1; render();
         }
         function delPO(id) { if (poGrn(id)) return toast("This PO already has a GRN"); S.pos = S.pos.filter(p => p.id !== id); save(); render() }
         function poList() {
@@ -2188,6 +2188,7 @@ ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input 
                 syncGRNStock(g);
                 save(); toast("GRN updated");
             } else {
+                if (poGrn(G.po)) return toast("A GRN already exists for PO " + G.po + " — edit that GRN instead");
                 const g = { id: "GRN-" + G.po, po: G.po, date: G.date, by: G.by, items: G.items };
                 S.grns.push(g);
                 syncGRNStock(g);
@@ -2228,7 +2229,7 @@ ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input 
         function billView() {
             if (!B.by && currentUser) B.by = currentUser.name;
             const ok = S.pos.filter(p => poGrn(p.id) && !poBill(p.id)), p = po(B.po);
-            return `<div class="top"><div><h1>Bill Entry Log</h1><div class="sub">Link the invoice hardcopy with its PO and GRN before couriering to the office.</div></div><div class="row"><button class="btn g" onclick="csv()">Export to Excel</button><button class="btn" onclick="sendBill()">Submit</button></div></div>
+            return `<div class="top"><div><h1>Bill Entry Log</h1><div class="sub">Link the invoice hardcopy with its PO and GRN before couriering to the office.</div></div><div class="row"><button class="btn g" onclick="csv()">Copy bills to Excel</button><button class="btn" onclick="sendBill()">Submit</button></div></div>
 <div class="card"><h3>Bill details</h3><div class="grid">${f("Invoice No", inp(B.inv, `oninput="B.inv=this.value"`))}${f("Invoice Date", `<input type="date" value="${B.date}" oninput="B.date=this.value">`)}
 ${f("PO reference", `<select onchange="B.po=this.value;render()"><option value="">Select PO with GRN</option>${ok.map(o => `<option ${o.id === B.po ? "selected" : ""}>${o.id}</option>`).join("")}</select>`)}
 ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? poGrn(p.id).id : "", "readonly"))}${f("Prepared by", inp(B.by, `placeholder="Enter name" oninput="B.by=this.value"`))}</div></div>
@@ -2236,7 +2237,8 @@ ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? p
         }
         function sendBill() {
             const p = po(B.po); if (!p) return toast("Select a PO"); if (!B.inv.trim()) return toast("Enter invoice no"); if (!B.by.trim()) return toast("Enter prepared by");
-            S.bills.push({ inv: B.inv.trim(), date: B.date, vendor: p.vendor, po: p.id, grn: poGrn(p.id).id, by: B.by }); save(); toast("Bill logged"); B = { inv: "", date: today(), po: "", by: B.by }; cur = "status"; mon = null; render()
+            const g = poGrn(p.id); if (!g) return toast("Record the GRN for this PO before entering a bill");
+            S.bills.push({ inv: B.inv.trim(), date: B.date, vendor: p.vendor, po: p.id, grn: g.id, by: B.by }); save(); toast("Bill logged"); B = { inv: "", date: today(), po: "", by: B.by }; cur = "status"; mon = null; render()
         }
         function csv() {
             const t = "Invoice,Date,Vendor,PO,GRN\n" + S.bills.map(b => [b.inv, b.date, b.vendor, b.po, b.grn].join(",")).join("\n");
@@ -2247,7 +2249,7 @@ ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? p
         const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         let yr = null, q = "", stf = "";
         const years = () => [...new Set(S.pos.map(p => p.date.slice(0, 4)).concat(S.grns.map(g => g.date.slice(0, 4)), String(new Date().getFullYear())))].sort().reverse();
-        function initYM() { if (mon === null || yr === null) { const l = S.pos[S.pos.length - 1], d = l ? l.date : today(); yr = d.slice(0, 4); mon = +d.slice(5, 7) - 1 } }
+        function initYM() { if (mon === null || yr === null) { const d = today(); yr = d.slice(0, 4); mon = +d.slice(5, 7) - 1 } }
         const inYM = d => d.slice(0, 4) === yr && (mon < 0 || +d.slice(5, 7) - 1 === mon);
         const monBar = () => `<div class="months"><select style="width:auto;font-weight:600" onchange="yr=this.value;render()">${years().map(y => `<option ${y === yr ? "selected" : ""}>${y}</option>`).join("")}</select><button class="${mon < 0 ? "on" : ""}" onclick="mon=-1;render()">All</button>${MN.map((m, i) => `<button class="${i === mon ? "on" : ""}" onclick="mon=${i};render()">${m}</button>`).join("")}</div>`;
         const srch = (x = "") => `<div class="row" style="margin-bottom:14px"><input id="q" style="max-width:320px" placeholder="Search…" value="${esc(q)}" oninput="sq(this.value)">${x}</div>`;
@@ -2257,7 +2259,7 @@ ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? p
         const per = () => (mon < 0 ? "" : MN[mon] + " ") + yr;
         function statusView() {
             initYM(); const rows = S.pos.filter(p => inYM(p.date) && mt(p));
-            return `<div class="top"><div><h1>Purchase Status</h1><div class="sub">Current status of Purchase · ${per()}</div></div><button class="btn g" onclick="csv()">Export to Excel</button></div>
+            return `<div class="top"><div><h1>Purchase Status</h1><div class="sub">Current status of Purchase · ${per()}</div></div><button class="btn g" onclick="csv()">Copy bills to Excel</button></div>
 ${monBar()}${srch()}
 <div class="card"><h3>Bill matching</h3><div class="tw"><table><tr><th>Supplier</th><th>PO No</th><th>Status</th><th>GRN No</th><th>GRN Status</th><th>Invoice</th><th>Invoice Date</th><th>Bill Status</th></tr>
 ${rows.map(p => { const g = poGrn(p.id), b = poBill(p.id); return `<tr><td>${esc(p.vendor)}</td><td>${p.id} <button class="btn g s" onclick="go('pod','${p.id}')">View</button></td><td>${pill(p.status)}</td><td>${g ? g.id + ` <button class="btn g s" onclick="go('grnd','${g.id}')">View</button>` : "—"}</td><td>${g ? '<span class="pill ok">OK</span>' : ""}</td><td>${b ? esc(b.inv) : ""}</td><td>${b ? b.date : ""}</td><td>${b ? '<span class="pill ok">Logged</span>' : (g ? '<span class="pill warn">Awaiting Bill</span>' : "—")}</td></tr>` }).join("") || `<tr><td colspan="8" class="note">No purchases in ${per()}.</td></tr>`}</table></div></div>`
@@ -2817,12 +2819,13 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
         function vendView() {
             if (V) return `<div class="top"><div><h1>${V.edit ? "Edit Vendor" : "Add New Vendor"}</h1><div class="sub">Fill in all the details</div></div><button class="btn" onclick="saveV()">${V.edit ? "Save" : "Send for Approval"}</button></div><div class="card"><h3>Vendor Details</h3><div class="grid">${VF.map(([k, l]) => f(l, inp(V[k], `oninput="V.${k}=this.value"`))).join("")}</div></div>`;
             return `<div class="top"><div><h1>Vendor List</h1><div class="sub">Approved list of Vendors authorized by the Management</div></div><button class="btn" onclick="V={code:'VEN-'+String(S.vendors.length+1).padStart(2,'0'),name:'',address:'',state:'Tamil Nadu',country:'India',pincode:'',pan:'',gst:'',email:'',contact:''};render()">+ Add New Vendor</button></div>
-<div class="card"><h3>Active categories</h3><div class="tw"><table><tr><th>Code</th><th>Name</th><th>PAN</th><th>GST</th><th>Contact</th><th>Email</th><th>Status</th><th>Modify</th></tr>${S.vendors.map((v, i) => `<tr><td>${v.code}</td><td>${esc(v.name)}</td><td>${esc(v.pan)}</td><td>${esc(v.gst)}</td><td>${esc(v.contact)}</td><td>${esc(v.email)}</td><td>${v.ok ? '<span class="pill ok">Approved</span>' : v.rej ? '<span class="pill bad">Rejected</span>' : '<span class="pill warn">Pending</span>'}</td><td><div class="row"><button class="btn g s" onclick="V={...S.vendors[${i}],edit:${i + 1}};render()">Edit</button><button class="btn g s" data-code="${esc(v.code)}" onclick="delVendor(this.dataset.code)" style="color:var(--bad);border-color:var(--bad)">Delete</button></div></td></tr>`).join("")}</table></div><div class="note">Management approval is mandatory to add a new Vendor</div></div>`
+<div class="card"><h3>Active categories</h3><div class="tw"><table><tr><th>Code</th><th>Name</th><th>PAN</th><th>GST</th><th>Contact</th><th>Email</th><th>Status</th><th>Modify</th></tr>${S.vendors.map((v, i) => `<tr><td>${v.code}</td><td>${esc(v.name)}</td><td>${esc(v.pan)}</td><td>${esc(v.gst)}</td><td>${esc(v.contact)}</td><td>${esc(v.email)}</td><td>${v.ok ? '<span class="pill ok">Approved</span>' : v.rej ? '<span class="pill bad">Rejected</span>' : '<span class="pill warn">Pending</span>'}</td><td><div class="row"><button class="btn g s" onclick="V={...S.vendors[${i}],edit:'${esc(v.code)}'};render()">Edit</button><button class="btn g s" data-code="${esc(v.code)}" onclick="delVendor(this.dataset.code)" style="color:var(--bad);border-color:var(--bad)">Delete</button></div></td></tr>`).join("")}</table></div><div class="note">Management approval is mandatory to add a new Vendor</div></div>`
         }
         function delVendor(code) {
             const vendor = S.vendors.find(v => v.code === code);
             if (!vendor) return;
-            if (S.pos.some(p => p.vendor === vendor.name)) return toast("Cannot delete a vendor used by a purchase order");
+            const normVendor = s => String(s || "").trim().toLowerCase().replace(/\s*-\s*[a-z]{2,3}$/, "").trim();
+            if (S.pos.some(p => normVendor(p.vendor) === normVendor(vendor.name))) return toast("Cannot delete a vendor used by a purchase order");
             if (!confirm("Delete vendor " + vendor.name + "?")) return;
             S.vendors = S.vendors.filter(v => v.code !== code);
             save();
@@ -2831,7 +2834,7 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
         }
         function saveV() {
             if (!V.name.trim() || !V.code.trim()) return toast("Code and name are required"); const e = V.edit; delete V.edit;
-            if (e) { Object.assign(S.vendors[e - 1], V); toast("Vendor updated") } else { if (S.vendors.some(v => v.code === V.code)) return toast("Vendor code already exists"); S.vendors.push({ ...V, ok: 0 }); toast("Vendor sent to Hatchery Manager for approval") } save(); V = null; render()
+            if (e) { const idx = S.vendors.findIndex(x => x.code === e); if (idx < 0) return toast("Vendor no longer exists"); Object.assign(S.vendors[idx], V); toast("Vendor updated") } else { if (S.vendors.some(v => v.code === V.code)) return toast("Vendor code already exists"); S.vendors.push({ ...V, ok: 0 }); toast("Vendor sent to Hatchery Manager for approval") } save(); V = null; render()
         }
 
         /* ---------- Stock / Inventory ---------- */

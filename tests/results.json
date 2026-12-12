@@ -1,0 +1,131 @@
+{
+  "total": 31,
+  "pass": 31,
+  "fail": 0,
+  "results": [
+    {
+      "name": "boot: logged-out shows login screen, seed vendors present, no POs",
+      "status": "PASS"
+    },
+    {
+      "name": "auth: valid credentials sign in, profile applied, nav rendered",
+      "status": "PASS"
+    },
+    {
+      "name": "auth: wrong password rejected with server error, no session",
+      "status": "PASS"
+    },
+    {
+      "name": "auth: unknown email rejected (no generic fallback login)",
+      "status": "PASS"
+    },
+    {
+      "name": "auth: account without app profile is signed out with guidance",
+      "status": "PASS"
+    },
+    {
+      "name": "auth helpers: profile display-name and role fallbacks (supabase-client.js)",
+      "status": "PASS"
+    },
+    {
+      "name": "degraded mode: Supabase client missing -> login blocked, save() refuses & writes nothing locally",
+      "status": "PASS"
+    },
+    {
+      "name": "PO math: line subtotal, GST amount, line total, PO total",
+      "status": "PASS"
+    },
+    {
+      "name": "PO create: valid PO saved locally and to shared server state",
+      "status": "PASS"
+    },
+    {
+      "name": "PO create validation: supplier, qty, GST range and shipping site enforced",
+      "status": "PASS"
+    },
+    {
+      "name": "PO edit: revision increments and PO returns to Pending",
+      "status": "PASS"
+    },
+    {
+      "name": "approval: pending count tracks PO approvals",
+      "status": "PASS"
+    },
+    {
+      "name": "PO delete: blocked when GRN exists, allowed otherwise; copyPO clones cleanly",
+      "status": "PASS"
+    },
+    {
+      "name": "multi-system sync: PO created on system A appears on system B (original bug regression)",
+      "status": "PASS"
+    },
+    {
+      "name": "shared state: stale writer is blocked by version conflict",
+      "status": "PASS"
+    },
+    {
+      "name": "GRN submit: record created, accepted qty synced into stock, then editable",
+      "status": "PASS"
+    },
+    {
+      "name": "GRN validation: accepted>received, missing rejection reason, locked month all blocked",
+      "status": "PASS"
+    },
+    {
+      "name": "GRN: duplicate GRN for same PO is blocked [BUG B6]",
+      "status": "PASS"
+    },
+    {
+      "name": "bill: entry logged against PO+GRN and synced",
+      "status": "PASS"
+    },
+    {
+      "name": "bill: PO without GRN is handled gracefully, no crash [BUG B5]",
+      "status": "PASS"
+    },
+    {
+      "name": "stockCalc: weighted-average valuation, negative & low-stock flags",
+      "status": "PASS"
+    },
+    {
+      "name": "stock entry: IN rate derived from total cost; over-issue and future dates blocked",
+      "status": "PASS"
+    },
+    {
+      "name": "categories: auto-guess from product name",
+      "status": "PASS"
+    },
+    {
+      "name": "product master: add product, duplicate guard, price update, synced",
+      "status": "PASS"
+    },
+    {
+      "name": "vendor: new vendor goes Pending, approval marks approved",
+      "status": "PASS"
+    },
+    {
+      "name": "vendor delete: used vendor blocked even with state-suffix name variant [BUG B14]; unused vendor deletable",
+      "status": "PASS"
+    },
+    {
+      "name": "vendor edit: edits the intended vendor even after list changes [BUG B8]",
+      "status": "PASS"
+    },
+    {
+      "name": "sites: list deduplicated (no duplicate site names) and every site has a product bucket",
+      "status": "PASS"
+    },
+    {
+      "name": "PO list month default: current month on first load, not last PO month [BUG B7]",
+      "status": "PASS"
+    },
+    {
+      "name": "misc: esc() HTML-escapes; TODAY format",
+      "status": "PASS"
+    },
+    {
+      "name": "login.html: signs in through Supabase with entered credentials",
+      "status": "PASS"
+    }
+  ]
+}

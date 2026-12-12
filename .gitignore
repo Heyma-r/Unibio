@@ -11,3 +11,6 @@
 *.gif
 *.bmp
 *.webp
+
+# Node
+node_modules/
