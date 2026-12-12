@@ -598,6 +598,7 @@ test("sites: list deduplicated (no duplicate site names) and every site has a pr
     await app.waitLoggedIn();
     eq(app.run(`SITES.filter(s => s[1] === "${SITE}").length`), 1);
     eq(app.run(`new Set(SITEN).size === SITEN.length`), true);
+    eq(app.run(`SITEN.join("|")`), app.run(`SHIP.join("|")`));
     eq(app.run(`SITES.every(s => S.pr[s[0]])`), true);
   } finally { app.close(); }
 });

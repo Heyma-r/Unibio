@@ -1763,7 +1763,6 @@
             ["MAS NLR", "MAS NLR"],
             ["BMR NLR", "BMR NLR"],
             ["Sapthagiri", "Sapthagiri"],
-            ["Unibio (India) Hatcheries Pvt Ltd", "Unibio (India) Hatcheries Pvt Ltd"],
             ["Ravi Hatcheries", "Ravi Hatcheries"],
             ["BMR Shrimp Hatcheries.", "BMR Shrimp Hatcheries."],
             ["Golden Marine Harvest – Unit 6", "Golden Marine Harvest – Unit 6"],
@@ -1920,7 +1919,7 @@
             S.customSites.forEach(name => SITES.push(["custom:" + name, name]));
             MANAGED_SITES = uniqueSiteNames(SITES.map(site => site[1]));
             SHIP = MANAGED_SITES.filter(site => siteAddress(site));
-            SITEN = uniqueSiteNames(SITES.map(site => site[1]));
+            SITEN = uniqueSiteNames(SHIP);
             Object.keys(S.pr).forEach(key => {
                 const result = normalizeProductCatalog(S.pr[key]);
                 if (result.changed) changed = true;
@@ -2567,14 +2566,14 @@ ${lowStockItems.length ? `<div class="card low-stock-banner">
 </div>`;
         }
         /* ---------- Product Master ---------- */
-        let PM = { site: SITES[0][1], sup: "", nsup: "", name: "", pack: "", price: "", gst: "", flt: "" };
+        let PM = { site: SITEN[0], sup: "", nsup: "", name: "", pack: "", price: "", gst: "", flt: "" };
         function pmView() {
             const k = siteKey(PM.site), m = S.pr[k], sups = Object.keys(m), opt = (a, v) => a.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
             const rows = []; sups.forEach((su, si) => { if (PM.flt && PM.flt !== su) return; m[su].forEach((p, pi) => rows.push([si, pi, su, p])) });
             return `<div class="top"><div><h1>Product Master</h1><div class="sub">Products and prices per site and supplier. These feed the PO entry form.</div></div></div>
 <div class="card"><h3>Import / Export Excel</h3><div class="row" style="align-items:flex-end;gap:12px"><label class="f" style="max-width:420px"><span>Product Master workbook (.xlsx)</span><input type="file" accept=".xlsx,.xls" onchange="pmImportFile(this)"></label><button class="btn g" onclick="exportProductWorkbook()">Download current product master</button></div><div class="note">GST amounts in Excel are converted to GST percentages using GST amount ÷ unit price × 100. Missing prices or GST can be entered below. Replace <b>Product_Master_All_Sites.xlsx</b> with the downloaded workbook if you want it to load automatically on refresh.</div></div>
 <div class="card"><h3>Add New Product</h3><div class="grid">
-${f("Site", `<select onchange="PM.site=this.value;PM.sup='';PM.flt='';render()">${opt(SITES.map(s => s[1]), PM.site)}</select>`)}
+${f("Site", `<select onchange="PM.site=this.value;PM.sup='';PM.flt='';render()">${opt(SITEN, PM.site)}</select>`)}
 ${f("Supplier", `<select onchange="PM.sup=this.value;render()"><option value="">-- Select Supplier --</option>${opt(sups, PM.sup)}<option value="__new" ${PM.sup === "__new" ? "selected" : ""}>+ New supplier…</option></select>`)}
 ${PM.sup === "__new" ? f("New supplier name", inp(PM.nsup, `oninput="PM.nsup=this.value"`)) : ""}
 ${f("Product Name", inp(PM.name, `oninput="PM.name=this.value"`))}
