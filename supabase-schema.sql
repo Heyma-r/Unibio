@@ -5,6 +5,13 @@ create table if not exists public.app_profiles (
     site text not null default ''
 );
 
+alter table public.app_profiles
+    add column if not exists username text;
+
+create unique index if not exists app_profiles_username_key
+    on public.app_profiles (lower(username))
+    where username is not null;
+
 alter table public.app_profiles enable row level security;
 
 drop policy if exists "Users can read their own profile" on public.app_profiles;
@@ -15,6 +22,23 @@ create policy "Users can read their own profile"
     using (auth.uid() = id);
 
 grant select on public.app_profiles to authenticated;
+
+create or replace function public.resolve_login_email(p_username text)
+returns text
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+    select users.email
+    from public.app_profiles as profile
+    join auth.users as users on users.id = profile.id
+    where profile.username is not null
+      and lower(trim(profile.username)) = lower(trim(p_username))
+    limit 1;
+$$;
+
+revoke all on function public.resolve_login_email(text) from public;
+grant execute on function public.resolve_login_email(text) to anon, authenticated;
 
 create table if not exists public.unibio_app_state (
     id text primary key check (id = 'shared'),

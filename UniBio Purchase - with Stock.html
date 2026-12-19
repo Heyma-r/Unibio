@@ -1378,9 +1378,9 @@
 
                 <form onsubmit="handleAppLogin(event)">
                     <div class="f" style="margin-bottom:14px">
-                        <span>Email</span>
+                        <span>Username or Email</span>
                         <div class="input-wrap">
-                            <input type="email" id="appUsername" placeholder="name@company.com" required
+                            <input type="text" id="appUsername" placeholder="username or name@company.com" required
                                 autocomplete="username">
                         </div>
                     </div>
@@ -1524,7 +1524,7 @@
 
         async function handleAppLogin(e) {
             e.preventDefault();
-            const email = document.getElementById("appUsername").value.trim();
+            const loginIdentifier = document.getElementById("appUsername").value.trim();
             const password = document.getElementById("appPassword").value;
             const submitBtn = document.getElementById("appSubmitBtn");
             submitBtn.disabled = true;
@@ -1537,6 +1537,7 @@
             }
 
             try {
+                const email = await window.unibioResolveLoginEmail(supabaseClient, loginIdentifier);
                 const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
                 if (error) {
                     showAppLoginMsg("error", error.message);
@@ -1731,8 +1732,27 @@
             { k: "vendors", l: "Vendor List" },
             { k: "sites", l: "Site Management" }
         ];
+        const INVENTORY_ONLY_ROLE = "store in charge";
+        const INVENTORY_ONLY_PAGES = new Set([
+            "grnbill", "grn", "bill", "grnl", "grnd",
+            "sin", "sout", "sentry", "inout", "sled",
+            "reports", "stock", "mend"
+        ]);
+        function normalizedRole(role) {
+            return String(role || "").trim().toLowerCase().replace(/[\s_-]+/g, " ");
+        }
+        function hasInventoryOnlyAccess() {
+            return normalizedRole(currentUser && currentUser.role) === INVENTORY_ONLY_ROLE;
+        }
+        function canAccessPage(page) {
+            return !hasInventoryOnlyAccess() || INVENTORY_ONLY_PAGES.has(page);
+        }
         let grnBillTab = "grn", reportsTab = "stock"; 
         function go(v, s) {
+            if (!canAccessPage(v)) {
+                toast("You do not have access to this tab.");
+                return;
+            }
             if (v !== "poe" && v !== "pod") returnTo = null;
             if (v === "grn") { cur = "grnbill"; grnBillTab = "grn"; G = null; }
             else if (v === "bill") { cur = "grnbill"; grnBillTab = "bill"; }
@@ -1744,7 +1764,7 @@
             else if (v === "sout") { cur = "sout"; SE = blankSE(); SE.type = "ISSUE"; }
             else if (v === "sentry") { cur = (SE && SE.type === "IN") ? "sin" : "sout"; }
             else { cur = v; }
-            sel = s || null; q = ""; stf = "";
+            sel = s || null; q = ""; stf = ""; sf = "";
             if (v === "poe" && !s) D = blankPO();
             if (v === "vendors") V = null;
             render();
@@ -2173,7 +2193,7 @@ ${rows.slice().reverse().map((p, i) => `<tr><td>${i + 1}</td><td>${p.id}</td><td
             return `<div class="top"><div><h1>${G.id ? "Edit Goods Receipt Note" : "Goods Receipt Note"}</h1><div class="sub">${G.id ? G.id : ""}</div></div><div class="row">${G.id ? `<button class="btn g" onclick="G=null;cur='grnl';render()">Cancel</button>` : ""}<button class="btn" onclick="sendGRN()">${G.id ? "Update GRN" : "Submit GRN"}</button></div></div>
 <div class="card"><h3>Receipt details</h3><div class="grid">${f("GRN date", `<input type="date" value="${G.date}" oninput="G.date=this.value">`)}
 ${f("PO reference", `<select ${G.id ? "disabled" : ""} onchange="G.po=this.value;G.items=[];render()"><option value="">Select approved PO</option>${open.map(o => `<option ${o.id === G.po ? "selected" : ""}>${o.id}</option>`).join("")}</select>`)}
-${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("Received by", inp(G.by, `placeholder="Enter name" oninput="G.by=this.value"`))}</div></div>
+${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("Shipping To", inp(p ? p.ship : "", "readonly"))}${f("Received by", inp(G.by, `placeholder="Enter name" oninput="G.by=this.value"`))}</div></div>
 <div class="card"><h3>Line items</h3><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason / comments</th></tr>
 ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input type="number" min="0" value="${i.rec}" oninput="GU(${k},'rec',+this.value)"></td><td><input type="number" min="0" value="${i.acc}" oninput="GU(${k},'acc',+this.value)"></td><td id="rj${k}">${grnRejectedQty(i)}</td><td><textarea rows="2" placeholder="Add comments about this item" oninput="G.items[${k}].reason=this.value">${esc(i.reason || "")}</textarea></td></tr>`).join("") || `<tr><td colspan="6" class="note">${open.length ? "Select a PO" : "No approved PO is waiting for a GRN."}</td></tr>`}</table></div>
 <div class="note">Bill cannot be entered until this GRN is submitted.</div></div>`}
@@ -2219,7 +2239,7 @@ ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input 
         function grnDetail() {
             const g = grn(sel); if (!g) return go("status");
             return `<div class="top"><div><h1>Goods Receipt Note</h1><div class="sub">${g.id}</div></div><div class="row"><button class="btn g s" onclick="editGRN('${g.id}')">Edit</button><button class="btn g s" onclick="delGRN('${g.id}')" style="color:var(--bad);border-color:var(--bad)">Delete</button><button class="btn" onclick="window.print()">Download Receipt</button></div></div>
-<div class="card"><div class="grid">${[["GRN date", g.date], ["PO reference", g.po], ["Vendor", po(g.po)?.vendor], ["Received by", g.by]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div></div>
+<div class="card"><div class="grid">${[["GRN date", g.date], ["PO reference", g.po], ["Vendor", po(g.po)?.vendor], ["Shipping To", po(g.po)?.ship], ["Received by", g.by]].map(x => f(x[0], inp(x[1], "disabled"))).join("")}</div></div>
 <div class="card"><div class="tw"><table><tr><th>Item</th><th>PO qty</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Reason / comments</th></tr>${g.items.map(i => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td>${i.rec}</td><td>${i.acc}</td><td>${grnRejectedQty(i)}</td><td style="white-space:pre-wrap">${esc(i.reason || "")}</td></tr>`).join("")}</table></div></div>`
         }
 
@@ -2231,22 +2251,22 @@ ${G.items.map((i, k) => `<tr><td>${esc(i.item)}</td><td>${i.poq}</td><td><input 
             return `<div class="top"><div><h1>Bill Entry Log</h1><div class="sub">Link the invoice hardcopy with its PO and GRN before couriering to the office.</div></div><div class="row"><button class="btn g" onclick="csv()">Copy bills to Excel</button><button class="btn" onclick="sendBill()">Submit</button></div></div>
 <div class="card"><h3>Bill details</h3><div class="grid">${f("Invoice No", inp(B.inv, `oninput="B.inv=this.value"`))}${f("Invoice Date", `<input type="date" value="${B.date}" oninput="B.date=this.value">`)}
 ${f("PO reference", `<select onchange="B.po=this.value;render()"><option value="">Select PO with GRN</option>${ok.map(o => `<option ${o.id === B.po ? "selected" : ""}>${o.id}</option>`).join("")}</select>`)}
-${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? poGrn(p.id).id : "", "readonly"))}${f("Prepared by", inp(B.by, `placeholder="Enter name" oninput="B.by=this.value"`))}</div></div>
-<div class="card"><h3>Bills logged</h3><div class="tw"><table><tr><th>Invoice</th><th>Date</th><th>Vendor</th><th>PO</th><th>GRN</th><th>Prepared by</th></tr>${S.bills.map(b => `<tr><td>${esc(b.inv)}</td><td>${b.date}</td><td>${esc(b.vendor)}</td><td>${b.po}</td><td>${b.grn}</td><td>${esc(b.by)}</td></tr>`).join("")}</table></div></div>`
+${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("Shipping To", inp(p ? p.ship : "", "readonly"))}${f("GRN reference", inp(p ? poGrn(p.id).id : "", "readonly"))}${f("Prepared by", inp(B.by, `placeholder="Enter name" oninput="B.by=this.value"`))}</div></div>
+<div class="card"><h3>Bills logged</h3><div class="tw"><table><tr><th>Invoice</th><th>Date</th><th>Vendor</th><th>Shipping To</th><th>PO</th><th>GRN</th><th>Prepared by</th></tr>${S.bills.map(b => `<tr><td>${esc(b.inv)}</td><td>${b.date}</td><td>${esc(b.vendor)}</td><td>${esc(b.site || (po(b.po) || {}).ship || "")}</td><td>${b.po}</td><td>${b.grn}</td><td>${esc(b.by)}</td></tr>`).join("")}</table></div></div>`
         }
         function sendBill() {
             const p = po(B.po); if (!p) return toast("Select a PO"); if (!B.inv.trim()) return toast("Enter invoice no"); if (!B.by.trim()) return toast("Enter prepared by");
             const g = poGrn(p.id); if (!g) return toast("Record the GRN for this PO before entering a bill");
-            S.bills.push({ inv: B.inv.trim(), date: B.date, vendor: p.vendor, po: p.id, grn: g.id, by: B.by }); save(); toast("Bill logged"); B = { inv: "", date: today(), po: "", by: B.by }; cur = "status"; mon = null; render()
+            S.bills.push({ inv: B.inv.trim(), date: B.date, vendor: p.vendor, site: p.ship, po: p.id, grn: g.id, by: B.by }); save(); toast("Bill logged"); B = { inv: "", date: today(), po: "", by: B.by }; cur = "status"; mon = null; render()
         }
         function csv() {
-            const t = "Invoice,Date,Vendor,PO,GRN\n" + S.bills.map(b => [b.inv, b.date, b.vendor, b.po, b.grn].join(",")).join("\n");
+            const t = "Invoice,Date,Vendor,Shipping To,PO,GRN\n" + S.bills.map(b => [b.inv, b.date, b.vendor, b.site || (po(b.po) || {}).ship || "", b.po, b.grn].join(",")).join("\n");
             try { navigator.clipboard.writeText(t).then(() => toast("Table copied — paste into Excel"), () => toast("Copy blocked by browser")) } catch (e) { toast("Copy not available") }
         }
 
         /* ---------- Status ---------- */
         const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        let yr = null, q = "", stf = "";
+        let yr = null, q = "", stf = "", sf = "";
         const years = () => [...new Set(S.pos.map(p => p.date.slice(0, 4)).concat(S.grns.map(g => g.date.slice(0, 4)), String(new Date().getFullYear())))].sort().reverse();
         function initYM() { if (mon === null || yr === null) { const d = today(); yr = d.slice(0, 4); mon = +d.slice(5, 7) - 1 } }
         const inYM = d => d.slice(0, 4) === yr && (mon < 0 || +d.slice(5, 7) - 1 === mon);
@@ -2257,19 +2277,20 @@ ${f("Vendor", inp(p ? p.vendor : "", "readonly"))}${f("GRN reference", inp(p ? p
         const mt = p => hit([p.id, p.vendor, p.site, p.ship, (poBill(p.id) || {}).inv || ""]);
         const per = () => (mon < 0 ? "" : MN[mon] + " ") + yr;
         function statusView() {
-            initYM(); const rows = S.pos.filter(p => inYM(p.date) && mt(p));
+            initYM(); const rows = S.pos.filter(p => inYM(p.date) && mt(p) && (!sf || p.ship === sf));
+            const sites = [...new Set(S.pos.map(p => p.ship).filter(Boolean))].sort();
             return `<div class="top"><div><h1>Purchase Status</h1><div class="sub">Current status of Purchase · ${per()}</div></div><button class="btn g" onclick="csv()">Copy bills to Excel</button></div>
-${monBar()}${srch()}
-<div class="card"><h3>Bill matching</h3><div class="tw"><table><tr><th>Supplier</th><th>PO No</th><th>Status</th><th>GRN No</th><th>GRN Status</th><th>Invoice</th><th>Invoice Date</th><th>Bill Status</th></tr>
-${rows.map(p => { const g = poGrn(p.id), b = poBill(p.id); return `<tr><td>${esc(p.vendor)}</td><td>${p.id} <button class="btn g s" onclick="go('pod','${p.id}')">View</button></td><td>${pill(p.status)}</td><td>${g ? g.id + ` <button class="btn g s" onclick="go('grnd','${g.id}')">View</button>` : "—"}</td><td>${g ? '<span class="pill ok">OK</span>' : ""}</td><td>${b ? esc(b.inv) : ""}</td><td>${b ? b.date : ""}</td><td>${b ? '<span class="pill ok">Logged</span>' : (g ? '<span class="pill warn">Awaiting Bill</span>' : "—")}</td></tr>` }).join("") || `<tr><td colspan="8" class="note">No purchases in ${per()}.</td></tr>`}</table></div></div>`
+${monBar()}${srch(`<select style="width:auto" onchange="sf=this.value;render()"><option value="">All shipping sites</option>${sites.map(s => `<option ${s === sf ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`)}
+<div class="card"><h3>Bill matching</h3><div class="tw"><table><tr><th>Supplier</th><th>Shipping To</th><th>PO No</th><th>Status</th><th>GRN No</th><th>GRN Status</th><th>Invoice</th><th>Invoice Date</th><th>Bill Status</th></tr>
+${rows.map(p => { const g = poGrn(p.id), b = poBill(p.id); return `<tr><td>${esc(p.vendor)}</td><td>${esc(p.ship)}</td><td>${p.id} <button class="btn g s" onclick="go('pod','${p.id}')">View</button></td><td>${pill(p.status)}</td><td>${g ? g.id + ` <button class="btn g s" onclick="go('grnd','${g.id}')">View</button>` : "—"}</td><td>${g ? '<span class="pill ok">OK</span>' : ""}</td><td>${b ? esc(b.inv) : ""}</td><td>${b ? b.date : ""}</td><td>${b ? '<span class="pill ok">Logged</span>' : (g ? '<span class="pill warn">Awaiting Bill</span>' : "—")}</td></tr>` }).join("") || `<tr><td colspan="9" class="note">No purchases in ${per()}.</td></tr>`}</table></div></div>`
         }
         function grnListView() {
-            initYM(); const rows = S.grns.filter(g => inYM(g.date) && hit([g.id, g.po, (po(g.po) || {}).vendor, g.by]));
+            initYM(); const rows = S.grns.filter(g => inYM(g.date) && hit([g.id, g.po, (po(g.po) || {}).vendor, (po(g.po) || {}).ship, g.by]));
             const rej = rows.filter(g => g.items.some(i => i.rec > i.acc)).length, nb = rows.filter(g => !S.bills.some(b => b.grn === g.id)).length;
             return `<div class="top"><div><h1>All GRNs</h1><div class="sub">Every goods receipt note · ${per()}</div></div><button class="btn" onclick="go('grn')">+ New GRN</button></div>
 ${monBar()}<div class="stat"><div>GRNs<b>${rows.length}</b></div><div>With rejections<b>${rej}</b></div><div>Awaiting bill<b>${nb}</b></div></div>${srch()}
-<div class="card"><div class="tw"><table><tr><th>SNO</th><th>GRN No</th><th>Date</th><th>PO No</th><th>Supplier</th><th>Received By</th><th>Items</th><th>Rejected lines</th><th>Bill</th><th>Action</th></tr>
-${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g.id), r = g.items.filter(x => x.rec > x.acc).length; return `<tr><td>${i + 1}</td><td>${g.id}</td><td>${dmy(g.date)}</td><td>${g.po}</td><td>${esc((po(g.po) || {}).vendor)}</td><td>${esc(g.by) || "—"}</td><td>${g.items.length}</td><td>${r ? `<span class="pill bad">${r}</span>` : "0"}</td><td>${b ? esc(b.inv) : '<span class="pill warn">Awaiting bill</span>'}</td><td><div class="row"><button class="btn g s" onclick="go('grnd','${g.id}')">View</button><button class="btn g s" onclick="editGRN('${g.id}')">Edit</button><button class="btn g s" onclick="delGRN('${g.id}')" style="color:var(--bad);border-color:var(--bad)">Delete</button><button class="btn g s" onclick="go('grnd','${g.id}');setTimeout(()=>window.print(),250)">Print</button></div></td></tr>` }).join("") || `<tr><td colspan="10" class="note">No GRNs in ${per()}.</td></tr>`}</table></div></div>`
+<div class="card"><div class="tw"><table><tr><th>SNO</th><th>GRN No</th><th>Date</th><th>PO No</th><th>Supplier</th><th>Shipping To</th><th>Received By</th><th>Items</th><th>Rejected lines</th><th>Bill</th><th>Action</th></tr>
+${rows.slice().reverse().map((g, i) => { const b = S.bills.find(x => x.grn === g.id), r = g.items.filter(x => x.rec > x.acc).length, p = po(g.po) || {}; return `<tr><td>${i + 1}</td><td>${g.id}</td><td>${dmy(g.date)}</td><td>${g.po}</td><td>${esc(p.vendor)}</td><td>${esc(p.ship)}</td><td>${esc(g.by) || "—"}</td><td>${g.items.length}</td><td>${r ? `<span class="pill bad">${r}</span>` : "0"}</td><td>${b ? esc(b.inv) : '<span class="pill warn">Awaiting bill</span>'}</td><td><div class="row"><button class="btn g s" onclick="go('grnd','${g.id}')">View</button><button class="btn g s" onclick="editGRN('${g.id}')">Edit</button><button class="btn g s" onclick="delGRN('${g.id}')" style="color:var(--bad);border-color:var(--bad)">Delete</button><button class="btn g s" onclick="go('grnd','${g.id}');setTimeout(()=>window.print(),250)">Print</button></div></td></tr>` }).join("") || `<tr><td colspan="11" class="note">No GRNs in ${per()}.</td></tr>`}</table></div></div>`
         }
         function recv(id) { G = { po: id, date: today(), by: (currentUser ? currentUser.name : ""), items: [] }; grnBillTab = "grn"; cur = "grnbill"; render() }
         function copyPO(id) { D = JSON.parse(JSON.stringify(po(id))); D.id = null; D.date = today(); delete D.status; delete D.rev; cur = "poe"; render() }
@@ -3130,8 +3151,11 @@ ${one ? lockCard(RS) : ""}`
         };
         function render() {
             renderWho();
+            if (!canAccessPage(cur)) cur = "grnbill";
             const n = pending();
-            document.getElementById("nav").innerHTML = NAV.map(item => {
+            document.getElementById("nav").innerHTML = NAV.filter(item =>
+                item.section || canAccessPage(item.k)
+            ).map(item => {
                 if (item.section) return `<div class="nav-heading">${esc(item.section)}</div>`;
                 const act = isNavActive(item.k) ? "on" : "";
                 const sub = item.sub ? "nav-sub" : "";

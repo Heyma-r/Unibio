@@ -23,6 +23,19 @@
         return role || "Staff";
     };
 
+    window.unibioResolveLoginEmail = async function (supabaseClient, identifier) {
+        const value = String(identifier || "").trim();
+        if (!value) throw new Error("Enter your username or email.");
+        if (value.includes("@")) return value;
+
+        const { data, error } = await supabaseClient.rpc("resolve_login_email", {
+            p_username: value
+        });
+        if (error) throw error;
+        if (!data) throw new Error("Username not found.");
+        return data;
+    };
+
     const config = window.UNIBIO_SUPABASE_CONFIG;
     if (!window.supabase || !window.supabase.createClient) {
         window.unibioSupabaseError = "Supabase client could not load. Check your internet connection.";

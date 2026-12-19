@@ -506,9 +506,9 @@
 
             <form id="loginForm" onsubmit="handleLogin(event)">
                 <div class="form-group">
-                    <label for="username">Email</label>
+                    <label for="username">Username or Email</label>
                     <div class="input-wrap">
-                        <input type="email" id="username" placeholder="name@company.com" required
+                        <input type="text" id="username" placeholder="username or name@company.com" required
                             autocomplete="username" autofocus>
                     </div>
                 </div>
@@ -642,7 +642,7 @@
 
         async function handleLogin(e) {
             e.preventDefault();
-            const email = document.getElementById("username").value.trim();
+            const loginIdentifier = document.getElementById("username").value.trim();
             const password = document.getElementById("password").value;
             const submitBtn = document.getElementById("submitBtn");
             submitBtn.disabled = true;
@@ -655,6 +655,7 @@
             }
 
             try {
+                const email = await window.unibioResolveLoginEmail(supabaseClient, loginIdentifier);
                 const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
                 if (error) {
                     showMsg("error", error.message);

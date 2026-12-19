@@ -78,6 +78,13 @@ function makeFakeServer() {
     }),
     rpc: async (fn, args) => {
       server.calls.push({ m: "rpc", fn, expected: args && args.p_expected_version });
+      if (fn === "resolve_login_email") {
+        const username = String(args && args.p_username || "").trim().toLowerCase();
+        const user = [...server.users.values()].find(u =>
+          u.profile && String(u.profile.username || "").trim().toLowerCase() === username
+        );
+        return { data: user ? user.email : null, error: null };
+      }
       if (fn === "initialize_shared_state") {
         if (server.stateData === null) {
           server.stateData = JSON.parse(JSON.stringify(args.p_initial_data));
@@ -96,8 +103,9 @@ function makeFakeServer() {
       return { data: null, error: { message: "unknown rpc " + fn } };
     },
   };
-  server.addUser("manager@unibio.in", "Manager@123", { display_name: "Dr. K. Ramesh", role: "Hatchery Manager", site: "Unibio (India) Hatcheries Pvt Ltd" });
-  server.addUser("purchase@unibio.in", "Purchase@123", { display_name: "Ranjith", role: "Purchase Executive", site: "Unit 2" });
+  server.addUser("manager@unibio.in", "Manager@123", { username: "manager", display_name: "Dr. K. Ramesh", role: "Hatchery Manager", site: "Unibio (India) Hatcheries Pvt Ltd" });
+  server.addUser("purchase@unibio.in", "Purchase@123", { username: "purchase", display_name: "Ranjith", role: "Purchase Executive", site: "Unit 2" });
+  server.addUser("store@unibio.in", "Store@123", { username: "store", display_name: "Store In-charge", role: "Store In-charge", site: "Unit 2" });
   server.addUser("noprofile@unibio.in", "Secret@123", null);
   return server;
 }
@@ -182,16 +190,35 @@ test("boot: logged-out shows login screen, seed vendors present, no POs", async 
   } finally { app.close(); }
 });
 
-test("auth: valid credentials sign in, profile applied, nav rendered", async () => {
+test("auth: valid username signs in, profile applied, nav rendered", async () => {
   const app = freshApp();
   try {
-    await app.loginViaUI("manager@unibio.in", "Manager@123");
+    await app.loginViaUI("manager", "Manager@123");
     eq(app.run("currentUser && currentUser.name"), "Dr. K. Ramesh");
     eq(app.run("currentUser && currentUser.role"), "Hatchery Manager");
     eq(app.run("currentUser && currentUser.site"), SITE);
     assert(app.doc.getElementById("nav").innerHTML.includes("Dashboard"), "nav rendered");
     assert(app.server.calls.some(c => c.m === "signInWithPassword"), "signInWithPassword called");
+    assert(app.server.calls.some(c => c.m === "rpc" && c.fn === "resolve_login_email"), "username lookup called");
     assert(app.server.stateData && Array.isArray(app.server.stateData.pos), "shared state initialized on server");
+  } finally { app.close(); }
+});
+
+test("auth: Store In-charge sees only inventory tabs and cannot navigate elsewhere", async () => {
+  const app = freshApp();
+  try {
+    await app.loginViaUI("store", "Store@123");
+    const nav = app.doc.getElementById("nav").innerHTML;
+    assert(nav.includes("GRN &amp; Bill Entry"), "GRN tab visible");
+    assert(nav.includes("All GRN"), "All GRN tab visible");
+    assert(nav.includes("In &amp; Out View"), "In & Out View tab visible");
+    assert(nav.includes("Reports (Daily &amp; Monthly)"), "reports tab visible");
+    assert(!nav.includes("Dashboard"), "dashboard hidden");
+    assert(!nav.includes("PO"), "PO hidden");
+    assert(!nav.includes("Product Master"), "product master hidden");
+    app.run("go('po')");
+    eq(app.run("cur"), "grnbill");
+    assert(app.doc.getElementById("toast").textContent.includes("do not have access"), "denied navigation notified");
   } finally { app.close(); }
 });
 
@@ -350,6 +377,20 @@ test("PO delete: blocked when GRN exists, allowed otherwise; copyPO clones clean
   } finally { app.close(); }
 });
 
+test("PO status: shipping-site filter limits rows to the selected site", async () => {
+  const app = freshApp({ sessionEmail: "manager@unibio.in" });
+  try {
+    await app.waitLoggedIn();
+    const ravi = await createPO(app, { site: SITE, ship: "Ravi Hatcheries" }, true);
+    const main = await createPO(app, { site: "Ravi Hatcheries", ship: SITE }, true);
+    const filtered = app.run("sf='Ravi Hatcheries'; statusView()");
+    assert(filtered.includes(`>${ravi} `), "selected site PO is shown");
+    assert(!filtered.includes(`>${main} `), "other site PO is hidden");
+    const all = app.run("sf=''; statusView()");
+    assert(all.includes(`>${ravi} `) && all.includes(`>${main} `), "all sites shows every PO");
+  } finally { app.close(); }
+});
+
 /* ================= SHARED STATE / MULTI-SYSTEM ================= */
 test("multi-system sync: PO created on system A appears on system B (original bug regression)", async () => {
   const server = makeFakeServer();
@@ -411,6 +452,25 @@ test("GRN submit: record created, accepted qty synced into stock, then editable"
     await app.awaitSave();
     eq(app.run("S.grns.length"), 1);
     eq(app.run(`S.mv.find(m => m.source === "GRN").qty`), 1);
+  } finally { app.close(); }
+});
+
+test("GRN and bill entry: shipping-site details are shown and persisted", async () => {
+  const app = freshApp({ sessionEmail: "manager@unibio.in" });
+  try {
+    await app.waitLoggedIn();
+    const id = await createPO(app, { site: SITE, ship: "Ravi Hatcheries" }, true);
+    app.run(`G={po:"${id}",date:today(),by:"Tester",items:[{item:"Krill",poq:2,rec:2,acc:2,reason:""}]}`);
+    const grn = app.run("grnView()");
+    assert(grn.includes('value="Ravi Hatcheries"'), "GRN entry shows PO shipping site");
+    app.run("sendGRN()");
+    await app.awaitSave();
+    app.run(`B={inv:"INV-1",date:today(),po:"${id}",by:"Tester"}`);
+    const bill = app.run("billView()");
+    assert(bill.includes('value="Ravi Hatcheries"'), "bill entry shows PO shipping site");
+    app.run("sendBill()");
+    await app.awaitSave();
+    eq(app.run("S.bills[0].site"), "Ravi Hatcheries");
   } finally { app.close(); }
 });
 
@@ -635,7 +695,7 @@ test("misc: esc() HTML-escapes; TODAY format", async () => {
   } finally { app.close(); }
 });
 
-test("login.html: signs in through Supabase with entered credentials", async () => {
+test("login.html: signs in through Supabase with entered email", async () => {
   const server = makeFakeServer();
   const app = freshApp({ html: loginHtml, server });
   try {
@@ -645,6 +705,20 @@ test("login.html: signs in through Supabase with entered credentials", async () 
     app.run("handleLogin({preventDefault(){}})");
     await waitFor(() => server.sessionEmail === "purchase@unibio.in", 8000, "session established");
     assert(server.calls.some(c => c.m === "signInWithPassword" && c.email === "purchase@unibio.in"), "credentials passed to Supabase");
+  } finally { app.close(); }
+});
+
+test("login.html: signs in through Supabase with entered username", async () => {
+  const server = makeFakeServer();
+  const app = freshApp({ html: loginHtml, server });
+  try {
+    await waitFor(() => app.run("typeof handleLogin === 'function'"), 8000, "login.html boot");
+    app.doc.getElementById("username").value = "purchase";
+    app.doc.getElementById("password").value = "Purchase@123";
+    app.run("handleLogin({preventDefault(){}})");
+    await waitFor(() => server.sessionEmail === "purchase@unibio.in", 8000, "session established");
+    assert(server.calls.some(c => c.m === "rpc" && c.fn === "resolve_login_email"), "username lookup called");
+    assert(server.calls.some(c => c.m === "signInWithPassword" && c.email === "purchase@unibio.in"), "resolved email passed to Supabase");
   } finally { app.close(); }
 });
 
