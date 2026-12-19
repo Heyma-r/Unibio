@@ -9,7 +9,7 @@ The real `UniBio Purchase - with Stock.html` and `login.html` are loaded into js
 ## Results
 
 | Run | Passed | Failed |
-|---|---|---|
+| --- | --- | --- |
 | First run (before fixes) | 25 / 31 | 6 (5 app bugs + 1 test bug) |
 | After fixes | **31 / 31** | 0 |
 
@@ -20,18 +20,18 @@ Not covered: Excel workbook import/export (needs the XLSX CDN), PDF/print render
 ## Bugs found and fixed
 
 | ID | Severity | Location | Bug | Fix |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | B5 | Medium | `UniBio Purchase - with Stock.html:2238` `sendBill` | `grn: poGrn(p.id).id` threw `TypeError` for any PO without a GRN (UI normally hides this, but the function crashed). Reproduced by test. | Guard: toast "Record the GRN…" and return when no GRN exists. |
 | B6 | Medium | `:2182` `sendGRN` | Create branch pushed a second `GRN-<po>` without checking; two GRNs (same id) could exist for one PO, double-counting stock. | Reject create when `poGrn(G.po)` exists; direct user to edit instead. |
 | B7 | Low (UX) | `:2252` `initYM`, `sendPO` | PO list defaulted to the month of the **last created PO** instead of the current month — on a fresh login users could land on an old month and see an empty list ("POs not showing"). | Default to current month; `sendPO` now sets the filter to the saved PO's month so new/backdated POs stay visible. |
 | B8 | Medium | `:2820` vendor Edit button, `:2835` `saveV` | Edit stored the vendor's **array index**; if the list changed (delete/insert) before saving, `Object.assign(S.vendors[e-1], V)` overwrote the **wrong vendor**. Reproduced end-to-end via DOM clicks. | Edit now carries the vendor **code**; save looks the vendor up by code. |
-| B14 | Medium | `:2824` `delVendor` | Delete guard compared vendor names exactly; PO supplier `Priyanka Enterprises` vs vendor `Priyanka Enterprises - TN` bypassed it, allowing deletion of an in-use vendor. | Compare normalized names (case/whitespace-insensitive, trailing ` - TN`-style suffix ignored). |
+| B14 | Medium | `:2824` `delVendor` | Delete guard compared vendor names exactly; PO supplier `Priyanka Enterprises` vs vendor `Priyanka Enterprises - TN` bypassed it, allowing deletion of an in-use vendor. | Compare normalized names (case/whitespace-insensitive, trailing `- TN`-style suffix ignored). |
 | B11 | Low | `:2232`, `:2262` | Button labelled "Export to Excel" only copied the bills table to the clipboard; no file was produced. | Relabelled "Copy bills to Excel". |
 
 ## Open issues / observations (not fixed — need a product decision)
 
 | ID | Severity | Location | Issue |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | B12 | Medium | `:2736` `pmApplyWorkbook` | When the workbook has a Site column, importing **replaces** the entire product catalog for that site with only the workbook's rows — products absent from the workbook (e.g. added in the app) are silently dropped. Confirm intended sync semantics; consider merge-only mode. |
 | O1 | Medium | `:1693`, `:1699`, `supabase-schema.sql:92` | On version conflict, saving is blocked until reload (`stateSaveBlocked`). Anything typed after the block exists only in memory and is **lost on reload**. Consider an in-app "refresh data" flow that preserves/confirms unsaved edits. |
 | O2 | Low | `:1652` `removeSeedDemoTransactions` | Runs on every login and silently deletes PO `1633` (Sri Balaji Chemicals) / `1635` (Priyanka Enterprises) and their GRN/bill/stock rows if present in shared data. Safe for demo data, but would also delete a real PO if one ever matched. Recommend removing once legacy data is confirmed migrated. |
@@ -48,7 +48,7 @@ Not covered: Excel workbook import/export (needs the XLSX CDN), PDF/print render
 
 ## How to run
 
-```
+```shell
 npm install   # once (installs jsdom)
 npm test      # runs tests/run-tests.js, writes tests/results.json
 ```

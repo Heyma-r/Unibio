@@ -89,3 +89,127 @@ SET username = 'BMR(N).QC'
 WHERE username = 'BMR(N)@123'
 RETURNING username;
 ```
+
+## Delete shared website data
+
+Run these queries in the Supabase SQL Editor. They permanently delete data from the shared `public.unibio_app_state` row.
+
+### Delete all shared application data
+
+This removes the shared state. The next successful sign-in creates a fresh dataset with the app's product/vendor masters and no POs, GRNs, bills, or stock movements.
+
+```sql
+DELETE FROM public.unibio_app_state
+WHERE id = 'shared';
+```
+
+After running this query, sign out and sign in again. Reload every open app page.
+
+### Delete one PO and its linked records
+
+Replace `1633` with the PO number to delete. This removes:
+
+- The specified PO
+- Its linked GRNs
+- Bills linked to the PO
+- Stock movements created from those GRNs
+
+```sql
+DO $$
+DECLARE
+    v_po text := '1633';
+    v_data jsonb;
+    v_grn_ids text[];
+    v_pos_before integer;
+    v_grns_before integer;
+    v_bills_before integer;
+    v_mv_before integer;
+BEGIN
+    SELECT data
+    INTO v_data
+    FROM public.unibio_app_state
+    WHERE id = 'shared'
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Shared application state was not found';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(v_data->'pos', '[]')) p
+        WHERE p->>'id' = v_po
+    ) THEN
+        RAISE EXCEPTION 'PO % was not found', v_po;
+    END IF;
+
+    v_grn_ids := ARRAY(
+        SELECT g->>'id'
+        FROM jsonb_array_elements(COALESCE(v_data->'grns', '[]')) g
+        WHERE g->>'po' = v_po
+    );
+
+    v_pos_before := jsonb_array_length(COALESCE(v_data->'pos', '[]'));
+    v_grns_before := jsonb_array_length(COALESCE(v_data->'grns', '[]'));
+    v_bills_before := jsonb_array_length(COALESCE(v_data->'bills', '[]'));
+    v_mv_before := jsonb_array_length(COALESCE(v_data->'mv', '[]'));
+
+    v_data := jsonb_set(
+        v_data,
+        '{pos}',
+        COALESCE((
+            SELECT jsonb_agg(p)
+            FROM jsonb_array_elements(COALESCE(v_data->'pos', '[]')) p
+            WHERE COALESCE(p->>'id', '') <> v_po
+        ), '[]'::jsonb)
+    );
+
+    v_data := jsonb_set(
+        v_data,
+        '{grns}',
+        COALESCE((
+            SELECT jsonb_agg(g)
+            FROM jsonb_array_elements(COALESCE(v_data->'grns', '[]')) g
+            WHERE COALESCE(g->>'po', '') <> v_po
+        ), '[]'::jsonb)
+    );
+
+    v_data := jsonb_set(
+        v_data,
+        '{bills}',
+        COALESCE((
+            SELECT jsonb_agg(b)
+            FROM jsonb_array_elements(COALESCE(v_data->'bills', '[]')) b
+            WHERE COALESCE(b->>'po', '') <> v_po
+        ), '[]'::jsonb)
+    );
+
+    v_data := jsonb_set(
+        v_data,
+        '{mv}',
+        COALESCE((
+            SELECT jsonb_agg(m)
+            FROM jsonb_array_elements(COALESCE(v_data->'mv', '[]')) m
+            WHERE NOT (
+                COALESCE(m->>'source', '') = 'GRN'
+                AND COALESCE(m->>'grn', '') = ANY(v_grn_ids)
+            )
+        ), '[]'::jsonb)
+    );
+
+    UPDATE public.unibio_app_state
+    SET data = v_data,
+        version = version + 1,
+        updated_at = now()
+    WHERE id = 'shared';
+
+    RAISE NOTICE 'Deleted PO %: PO %, GRN %, bills %, stock movements %',
+        v_po,
+        v_pos_before - jsonb_array_length(v_data->'pos'),
+        v_grns_before - jsonb_array_length(v_data->'grns'),
+        v_bills_before - jsonb_array_length(v_data->'bills'),
+        v_mv_before - jsonb_array_length(v_data->'mv');
+END $$;
+```
+
+After running this query, reload every open app page. The PO number must match the `id` stored in the shared JSON data.
