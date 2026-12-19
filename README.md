@@ -59,7 +59,6 @@ where profile.id = auth_user.id
   and lower(auth_user.email) = lower('store@company.com');
 ```
 
-
 Update existing email login with username login with this Query.
 
 ```sql
@@ -70,6 +69,7 @@ where id = (
     where lower(email) = lower('staff@company.com')
 );
 ```
+
 To verify that the username and email are correctly linked:
 
 ```sql
@@ -82,6 +82,7 @@ where lower(trim(profile.username)) = lower(trim('YOUR_USERNAME'));
 ```
 
 Update existing table
+
 ```sql
   UPDATE public.app_profiles
 SET username = 'BMR(N).QC'
