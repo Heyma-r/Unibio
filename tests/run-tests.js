@@ -609,6 +609,39 @@ test("product master: add product, duplicate guard, price update, synced", async
   } finally { app.close(); }
 });
 
+test("quote comparison: manual suppliers, items and lowest total are shown", async () => {
+  const app = freshApp({ sessionEmail: "manager@unibio.in" });
+  try {
+    await app.waitLoggedIn();
+    app.run(`QC_NEW = {category:"__new",newCategory:"Packaging",title:"Manual test",date:"2026-12-21",gst:"18",pricesIncludeGst:false,suppliers:[{id:"a",name:"Supplier A"},{id:"b",name:"Supplier B"}]}`);
+    assert(app.run("quoteComparisonCreateView()").includes("+ Add category"), "custom category option rendered");
+    assert(!app.run("quoteComparisonCreateView()").includes("Prices I'll enter already include GST"), "GST-included checkbox removed");
+    app.run("createQuoteComparison()");
+    const id = app.run("QC_SELECTED");
+    app.run(`addQuoteItem("${id}")`);
+    const itemId = app.run(`S.quoteComparisons[0].items[0].id`);
+    app.run(`updateQuoteItem("${id}","${itemId}","product","Test Product")`);
+    app.run(`updateQuoteItem("${id}","${itemId}","qty","2")`);
+    app.run(`updateQuotePrice("${id}","${itemId}","a","100")`);
+    app.run(`updateQuotePrice("${id}","${itemId}","b","80")`);
+    const html = app.doc.getElementById("main").innerHTML;
+    assert(html.includes("Supplier A"), "manual supplier rendered");
+    assert(html.includes("Supplier B"), "second manual supplier rendered");
+    assert(html.includes("Lowest"), "lowest result marked");
+    assert(html.includes("Lowest total supplier: Supplier B"), "lowest supplier calculated");
+    assert(html.includes("₹236.00"), "GST-inclusive payable calculated");
+    assert(html.includes("Download PDF"), "PDF print action rendered");
+    assert(html.includes("Download Word"), "Word export action rendered");
+    assert(app.doc.getElementById("nav").innerHTML.includes("Quote Comparison"), "quote comparison tab rendered");
+    eq(app.run(`S.quoteComparisons[0].category`), "Packaging");
+    assert(app.run(`S.quoteCategories.includes("Packaging")`), "custom category saved");
+    const report = app.run(`quoteReportHtml(S.quoteComparisons[0])`);
+    assert(report.includes("Supplier B"), "Word report content generated");
+    assert(report.includes("</body></html>"), "Word report closes its HTML document");
+    eq(app.run(`S.quoteComparisons[0].items[0].prices.b`), 80);
+  } finally { app.close(); }
+});
+
 test("vendor: new vendor goes Pending, approval marks approved", async () => {
   const app = freshApp({ sessionEmail: "manager@unibio.in" });
   try {

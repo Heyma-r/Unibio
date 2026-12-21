@@ -1617,9 +1617,11 @@
                 { code: "VEN-014", name: "Sri Balaji Traders", pan: "", gst: "", contact: "", email: "", state: "Tamil Nadu", country: "India", address: "", pincode: "", ok: 1 }],
             pos: [],
             grns: [],
-            bills: []
+            bills: [],
+            quoteComparisons: [],
+            quoteCategories: []
         });
-        let S; try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) { } if (!S || !S.pos) S = seed(); if (!S.pr) S.pr = JSON.parse(JSON.stringify(PR)); const EMBEDDED_SITE_ADDRESSES = {"Unibio (India) Hatcheries Pvt Ltd":"Mugaiyur Village, Cheyyur Taluk, Chengalpattu Dt Tamil Nadu-603305.","Ravi Hatcheries":"Ekkiyarkuppam, Marakkanam,Villupuram Dt, Tamil Nadu -604303.","BMR Shrimp Hatcheries.":"Theerthavi Beach, Marakkanam, Villupuram Dt, Tamil Nadu – 604 303.","Golden Marine Harvest – Unit 6":"Chettinagar Village, Marakkanam Taluk, Villupuram Dt Tamil Nadu-604303.","Royal Hatchery":"Chettinagar, Marakkanam, Tindivanam (taluk),  Villupuram (district)-604 303.","MAS Aqua Techniks":"Venkannapalem Village, TP Gudur Mandal, Nellore Dt,Andhra Pradesh-524002.","BMR Exports":"Beach road, Ramathirtham, Nellore, Andhra Pradesh – 524 318.","Vaisakhi Bio Resources Pvt Ltd.":"Boyapalem Village,Near Mukkam, Vizhzanagaram Dist., Bhogapuram Mandalam, Andhra Pradesh-535216.","Sapthagiri Hatchery":"Danavaipeta, Thondangi Mandal. Kakinada District, Andhra Pradesh-533408."}; if (!S.siteAddresses) S.siteAddresses = {}; Object.keys(EMBEDDED_SITE_ADDRESSES).forEach(name => { if (!S.siteAddresses[name]) S.siteAddresses[name] = EMBEDDED_SITE_ADDRESSES[name]; }); if (!S.mv) S.mv = []; if (!S.min) S.min = {}; if (!S.lock) S.lock = {}; if (!S.cat) S.cat = {}; if (!S.siteAddresses) S.siteAddresses = {}; if (!Array.isArray(S.customSites)) S.customSites = [];
+        let S; try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) { } if (!S || !S.pos) S = seed(); if (!S.pr) S.pr = JSON.parse(JSON.stringify(PR)); const EMBEDDED_SITE_ADDRESSES = {"Unibio (India) Hatcheries Pvt Ltd":"Mugaiyur Village, Cheyyur Taluk, Chengalpattu Dt Tamil Nadu-603305.","Ravi Hatcheries":"Ekkiyarkuppam, Marakkanam,Villupuram Dt, Tamil Nadu -604303.","BMR Shrimp Hatcheries.":"Theerthavi Beach, Marakkanam, Villupuram Dt, Tamil Nadu – 604 303.","Golden Marine Harvest – Unit 6":"Chettinagar Village, Marakkanam Taluk, Villupuram Dt Tamil Nadu-604303.","Royal Hatchery":"Chettinagar, Marakkanam, Tindivanam (taluk),  Villupuram (district)-604 303.","MAS Aqua Techniks":"Venkannapalem Village, TP Gudur Mandal, Nellore Dt,Andhra Pradesh-524002.","BMR Exports":"Beach road, Ramathirtham, Nellore, Andhra Pradesh – 524 318.","Vaisakhi Bio Resources Pvt Ltd.":"Boyapalem Village,Near Mukkam, Vizhzanagaram Dist., Bhogapuram Mandalam, Andhra Pradesh-535216.","Sapthagiri Hatchery":"Danavaipeta, Thondangi Mandal. Kakinada District, Andhra Pradesh-533408."}; if (!S.siteAddresses) S.siteAddresses = {}; Object.keys(EMBEDDED_SITE_ADDRESSES).forEach(name => { if (!S.siteAddresses[name]) S.siteAddresses[name] = EMBEDDED_SITE_ADDRESSES[name]; }); if (!S.mv) S.mv = []; if (!S.min) S.min = {}; if (!S.lock) S.lock = {}; if (!S.cat) S.cat = {}; if (!S.siteAddresses) S.siteAddresses = {}; if (!Array.isArray(S.customSites)) S.customSites = []; if (!Array.isArray(S.quoteComparisons)) S.quoteComparisons = []; if (!Array.isArray(S.quoteCategories)) S.quoteCategories = [];
         async function loadSharedState() {
             const initialState = seed();
             initialState.pr = JSON.parse(JSON.stringify(PR));
@@ -1629,6 +1631,7 @@
             initialState.grns = [];
             initialState.bills = [];
             initialState.mv = [];
+            initialState.quoteCategories = [];
 
             const { data, error } = await supabaseClient.rpc("initialize_shared_state", {
                 p_initial_data: initialState
@@ -1641,6 +1644,11 @@
             }
 
             S = stateRow.data;
+            if (!Array.isArray(S.quoteComparisons) || !Array.isArray(S.quoteCategories)) {
+                if (!Array.isArray(S.quoteComparisons)) S.quoteComparisons = [];
+                if (!Array.isArray(S.quoteCategories)) S.quoteCategories = [];
+                await save();
+            }
             sharedStateVersion = Number(stateRow.version);
             stateSaveBlocked = false;
             stateSaveQueue = Promise.resolve();
@@ -1729,6 +1737,7 @@
             { k: "inout", l: "In & Out View", sub: true },
             { k: "reports", l: "Reports (Daily & Monthly)", sub: true },
             { k: "pm", l: "Product Master" },
+            { k: "qc", l: "Quote Comparison" },
             { k: "vendors", l: "Vendor List" },
             { k: "sites", l: "Site Management" }
         ];
@@ -1763,6 +1772,8 @@
             else if (v === "sin") { cur = "sin"; SE = blankSE(); SE.type = "IN"; }
             else if (v === "sout") { cur = "sout"; SE = blankSE(); SE.type = "ISSUE"; }
             else if (v === "sentry") { cur = (SE && SE.type === "IN") ? "sin" : "sout"; }
+            else if (v === "qcn") { cur = "qcn"; QC_NEW = blankQuoteComparisonDraft(); }
+            else if (v === "qcd") { cur = "qcd"; QC_SELECTED = s || null; }
             else { cur = v; }
             sel = s || null; q = ""; stf = ""; sf = "";
             if (v === "poe" && !s) D = blankPO();
@@ -2625,6 +2636,270 @@ ${f("GST (%)", `<input type="number" min="0" max="100" step="0.01" value="${PM.g
             const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]][pi][3] = gst; save(); toast("GST updated")
         }
         function pmDel(si, pi) { const m = S.pr[siteKey(PM.site)]; m[Object.keys(m)[si]].splice(pi, 1); save(); render() }
+        /* ---------- Quote Comparison ---------- */
+        const QUOTE_CATEGORIES = ["Chemicals", "Pipes & Fittings", "Civil / Construction", "Others"];
+        let QC_FILTER = "", QC_SELECTED = null;
+        const blankQuoteComparisonDraft = () => ({
+            category: QUOTE_CATEGORIES[0], title: "", date: today(), gst: "18",
+            pricesIncludeGst: false, newCategory: "",
+            suppliers: [{ id: "s1", name: "" }, { id: "s2", name: "" }]
+        });
+        let QC_NEW = blankQuoteComparisonDraft();
+        const quoteCategories = () => [...new Set([
+            ...QUOTE_CATEGORIES,
+            ...S.quoteCategories,
+            ...S.quoteComparisons.map(c => c.category)
+        ].filter(Boolean))];
+        const quoteComparison = id => S.quoteComparisons.find(c => c.id === id);
+        const quoteSupplier = (c, id) => c.suppliers.find(s => s.id === id);
+        const quoteId = prefix => prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+        const quoteNumber = value => {
+            const n = Number(value);
+            return Number.isFinite(n) ? n : 0;
+        };
+        const quoteMoney = value => "₹" + quoteNumber(value).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        function quoteItemLowest(c, item) {
+            const offers = c.suppliers.map(s => ({
+                id: s.id,
+                name: s.name,
+                price: quoteNumber(item.prices[s.id])
+            })).filter(s => item.prices[s.id] !== "" && item.prices[s.id] != null &&
+                Number.isFinite(Number(item.prices[s.id])));
+            if (!offers.length) return null;
+            const lowest = Math.min(...offers.map(s => s.price));
+            return {
+                price: lowest,
+                suppliers: offers.filter(s => s.price === lowest).map(s => s.name || "Unnamed supplier")
+            };
+        }
+        function quoteSupplierTotals(c, supplierId) {
+            const supplier = quoteSupplier(c, supplierId);
+            if (!supplier) return null;
+            let gross = 0, discount = 0, net = 0, gst = 0, payable = 0, complete = true;
+            c.items.forEach(item => {
+                const raw = item.prices[supplierId];
+                if (raw === "" || raw == null || !Number.isFinite(Number(raw))) {
+                    complete = false;
+                    return;
+                }
+                const lineGross = quoteNumber(item.qty) * quoteNumber(raw);
+                const lineDiscount = lineGross * quoteNumber(supplier.discount) / 100;
+                const lineNet = lineGross - lineDiscount;
+                const lineGst = c.pricesIncludeGst ? 0 : lineNet * quoteNumber(c.gst) / 100;
+                gross += lineGross;
+                discount += lineDiscount;
+                net += lineNet;
+                gst += lineGst;
+                payable += lineNet + lineGst;
+            });
+            return { gross, discount, net, gst, payable, complete: complete && c.items.length > 0 };
+        }
+        function quoteLowestSupplier(c) {
+            const totals = c.suppliers.map(s => ({ id: s.id, name: s.name, totals: quoteSupplierTotals(c, s.id) }))
+                .filter(s => s.totals && s.totals.complete);
+            if (!totals.length) return null;
+            const lowest = Math.min(...totals.map(s => s.totals.payable));
+            return totals.find(s => s.totals.payable === lowest) || null;
+        }
+        function quoteWinnerName(c) {
+            const selected = c.decision && quoteSupplier(c, c.decision);
+            if (selected) return selected.name || "Unnamed supplier";
+            const lowest = quoteLowestSupplier(c);
+            return lowest ? lowest.name || "Unnamed supplier" : "—";
+        }
+        function quoteComparisonView() {
+            const comparisons = S.quoteComparisons.filter(c => !QC_FILTER || c.category === QC_FILTER);
+            return `<div class="top"><div><h1>Quote Comparison</h1><div class="sub">Collect quotes from different suppliers for one-off purchases and compare them before deciding.</div></div><button class="btn ok" onclick="go('qcn')">+ New Comparison</button></div>
+<div class="card"><label class="f" style="max-width:320px"><span>Filter by category</span><select onchange="QC_FILTER=this.value;render()"><option value="">All categories</option>${quoteCategories().map(c => `<option ${QC_FILTER === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label></div>
+<div class="card"><div class="tw"><table><tr><th>Comparison</th><th>Date</th><th>Suppliers</th><th>Items</th><th>Status</th><th>Winner</th><th></th></tr>
+${comparisons.map(c => `<tr><td><button class="link" onclick="go('qcd','${c.id}')">${esc(c.title || c.category + " Comparison")}</button></td><td>${esc(c.date)}</td><td>${c.suppliers.length}</td><td>${c.items.length}</td><td>${c.status === "Finalized" ? '<span class="pill ok">Finalized</span>' : '<span class="pill warn">Open</span>'}</td><td>${esc(quoteWinnerName(c))}</td><td><div class="row"><button class="btn g s" onclick="go('qcd','${c.id}')">Open</button><button class="btn g s" onclick="deleteQuoteComparison('${c.id}')">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="7" class="note">No quote comparisons found.</td></tr>`}</table></div></div>`;
+        }
+        function quoteComparisonCreateView() {
+            const opt = (values, selected) => values.map(v => `<option ${v === selected ? "selected" : ""}>${esc(v)}</option>`).join("");
+            return `<div class="top"><div><h1>New Quote Comparison</h1><div class="sub">Enter the comparison details and supplier names manually.</div></div><button class="btn g" onclick="go('qc')">Cancel</button></div>
+<div class="card"><div class="grid">${f("Category", `<select onchange="QC_NEW.category=this.value;render()">${opt(quoteCategories(), QC_NEW.category)}<option value="__new" ${QC_NEW.category === "__new" ? "selected" : ""}>+ Add category…</option></select>`)}${QC_NEW.category === "__new" ? f("New category", inp(QC_NEW.newCategory, `placeholder="Enter category name" oninput="QC_NEW.newCategory=this.value"`)) : ""}${f("Title / Note (optional)", inp(QC_NEW.title, `placeholder="e.g. Dec 2026 batch" oninput="QC_NEW.title=this.value"`))}${f("Date", `<input type="date" value="${esc(QC_NEW.date)}" onchange="QC_NEW.date=this.value">`)}${f("GST %", `<input type="number" min="0" max="100" step="0.01" value="${esc(QC_NEW.gst)}" oninput="QC_NEW.gst=this.value">`)}</div></div>
+<div class="card"><h3>Suppliers to compare</h3>${QC_NEW.suppliers.map((s, i) => `<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1"><span>Supplier ${i + 1}</span><input value="${esc(s.name)}" placeholder="Supplier name" oninput="QC_NEW.suppliers[${i}].name=this.value"></label>${QC_NEW.suppliers.length > 2 ? `<button class="btn g s" onclick="removeDraftQuoteSupplier(${i})">Remove</button>` : ""}</div>`).join("")}<button class="btn g" onclick="addDraftQuoteSupplier()">+ Add Supplier</button></div>
+<button class="btn ok" onclick="createQuoteComparison()">Create Comparison</button>`;
+        }
+        function addDraftQuoteSupplier() {
+            QC_NEW.suppliers.push({ id: quoteId("s"), name: "" });
+            render();
+        }
+        function removeDraftQuoteSupplier(index) {
+            if (QC_NEW.suppliers.length <= 2) return;
+            QC_NEW.suppliers.splice(index, 1);
+            render();
+        }
+        function createQuoteComparison() {
+            const names = QC_NEW.suppliers.map(s => s.name.trim()).filter(Boolean);
+            const category = QC_NEW.category === "__new" ? QC_NEW.newCategory.trim() : QC_NEW.category;
+            if (!category) return toast("Select or enter a category");
+            if (names.length < 2) return toast("Enter at least two supplier names");
+            if (new Set(names.map(n => n.toLowerCase())).size !== names.length) return toast("Supplier names must be different");
+            const gst = quoteNumber(QC_NEW.gst);
+            if (gst < 0 || gst > 100) return toast("GST must be between 0% and 100%");
+            const nextNumber = S.quoteComparisons.reduce((max, c) => Math.max(max, Number(String(c.id).replace(/\D/g,"")) || 0), 0) + 1;
+            const c = {
+                id: "QC-" + String(nextNumber).padStart(3, "0"),
+                category,
+                title: QC_NEW.title.trim(),
+                date: QC_NEW.date,
+                gst,
+                pricesIncludeGst: !!QC_NEW.pricesIncludeGst,
+                status: "Open",
+                decision: "",
+                suppliers: QC_NEW.suppliers.filter(s => s.name.trim()).map(s => ({ id: s.id, name: s.name.trim(), discount: 0 })),
+                items: []
+            };
+            if (QC_NEW.category === "__new" && !quoteCategories().some(c =>
+                c.toLowerCase() === category.toLowerCase()
+            )) S.quoteCategories.push(category);
+            S.quoteComparisons.push(c);
+            QC_SELECTED = c.id;
+            save();
+            cur = "qcd";
+            render();
+        }
+        function quoteComparisonDetailView() {
+            const c = quoteComparison(QC_SELECTED);
+            if (!c) return `<div class="top"><div><h1>Quote Comparison</h1></div><button class="btn g" onclick="go('qc')">Back to list</button></div><div class="card"><div class="note">Comparison not found.</div></div>`;
+            const lowest = quoteLowestSupplier(c);
+            return `<div class="top"><div><h1>${esc(c.title || c.category + " Comparison")}</h1><div class="sub">${esc(c.date)} · GST ${quoteNumber(c.gst)}% applied ${c.pricesIncludeGst ? "to already included prices" : "on net value"} · ${c.status === "Finalized" ? "Finalized" : "Open"}</div></div><div class="row"><button class="btn g" onclick="go('qc')">← Back to list</button><button class="btn g" onclick="window.print()">Download PDF</button><button class="btn g" onclick="exportQuoteWord('${c.id}')">Download Word</button><button class="btn ok" onclick="toggleQuoteFinalized('${c.id}')">${c.status === "Finalized" ? "Reopen" : "Finalize"}</button></div></div>
+<div class="print-only"><h2>${esc(c.title || c.category + " Comparison")}</h2><p>${esc(c.category)} · ${esc(c.date)} · GST ${quoteNumber(c.gst)}% · ${c.status === "Finalized" ? "Finalized" : "Open"}</p></div>
+<div class="card"><h3>Suppliers</h3>${c.suppliers.map((s, i) => `<div class="row" style="margin-bottom:8px"><label class="f" style="flex:1"><span>Supplier</span><input value="${esc(s.name)}" onchange="updateQuoteSupplier('${c.id}','${s.id}','name',this.value)"></label><label class="f" style="max-width:150px"><span>Discount %</span><input type="number" min="0" max="100" step="0.01" value="${esc(s.discount)}" onchange="updateQuoteSupplier('${c.id}','${s.id}','discount',this.value)"></label>${c.suppliers.length > 2 ? `<button class="btn g s" onclick="removeQuoteSupplier('${c.id}','${s.id}')">Remove</button>` : ""}</div>`).join("")}<button class="btn g" onclick="addQuoteSupplier('${c.id}')">+ Add Supplier</button></div>
+<div class="card"><h3>Decision</h3><div class="sub">Lowest total supplier: ${esc(lowest ? lowest.name || "Unnamed supplier" : "—")}</div><label class="f" style="max-width:420px;margin-top:8px"><span>Choose supplier</span><select onchange="updateQuoteDecision('${c.id}',this.value)"><option value="">-- Auto (lowest total) --</option>${c.suppliers.map(s => `<option value="${s.id}" ${c.decision === s.id ? "selected" : ""}>${esc(s.name || "Unnamed supplier")}</option>`).join("")}</select></label></div>
+<div class="card"><h3>Items</h3><div class="tw"><table><tr><th>Product</th><th>Pack / Unit</th><th>Qty</th>${c.suppliers.map(s => `<th>${esc(s.name || "Supplier")}</th>`).join("")}<th>Lowest</th><th>Lowest Supplier</th><th>Remarks</th><th></th></tr>
+${c.items.map(item => {
+    const itemLowest = quoteItemLowest(c, item);
+    return `<tr><td><input value="${esc(item.product)}" placeholder="Product name" onchange="updateQuoteItem('${c.id}','${item.id}','product',this.value)"></td><td><input value="${esc(item.pack)}" placeholder="Pack / unit" onchange="updateQuoteItem('${c.id}','${item.id}','pack',this.value)"></td><td><input type="number" min="0" step="any" value="${esc(item.qty)}" onchange="updateQuoteItem('${c.id}','${item.id}','qty',this.value)"></td>${c.suppliers.map(s => `<td><input type="number" min="0" step="any" value="${esc(item.prices[s.id])}" placeholder="Price" onchange="updateQuotePrice('${c.id}','${item.id}','${s.id}',this.value)"></td>`).join("")}<td>${itemLowest ? quoteMoney(itemLowest.price) : '<span class="sub">—</span>'}</td><td>${itemLowest ? esc(itemLowest.suppliers.join(", ")) : '<span class="sub">—</span>'}</td><td><input value="${esc(item.remarks)}" onchange="updateQuoteItem('${c.id}','${item.id}','remarks',this.value)"></td><td><button class="btn g s" onclick="deleteQuoteItem('${c.id}','${item.id}')">Del</button></td></tr>`;
+}).join("") || `<tr><td colspan="${c.suppliers.length + 7}" class="note">No items added.</td></tr>`}</table></div><button class="btn g" onclick="addQuoteItem('${c.id}')">+ Add Item</button></div>
+<div class="card"><h3>Totals</h3><div class="tw"><table><tr><th>Supplier</th><th>Gross</th><th>Discount</th><th>Net</th><th>GST</th><th>Total Payable</th><th>Diff vs Lowest</th></tr>${c.suppliers.map(s => {
+    const totals = quoteSupplierTotals(c, s.id);
+    const diff = totals && lowest ? totals.payable - lowest.totals.payable : null;
+    return `<tr><td>${esc(s.name || "Unnamed supplier")}</td><td>${totals ? quoteMoney(totals.gross) : '<span class="sub">—</span>'}</td><td>${totals ? quoteMoney(totals.discount) : '<span class="sub">—</span>'}</td><td>${totals ? quoteMoney(totals.net) : '<span class="sub">—</span>'}</td><td>${totals ? quoteMoney(totals.gst) : '<span class="sub">—</span>'}</td><td>${totals ? quoteMoney(totals.payable) : '<span class="sub">—</span>'}</td><td>${diff === null ? '<span class="sub">—</span>' : diff === 0 ? '<span class="pill ok">Lowest</span>' : quoteMoney(diff)}</td></tr>`;
+}).join("")}</table></div></div>`;
+        }
+        function quoteReportHtml(c) {
+            const lowest = quoteLowestSupplier(c);
+            const itemRows = c.items.map(item => {
+                const itemLowest = quoteItemLowest(c, item);
+                return `<tr><td>${esc(item.product)}</td><td>${esc(item.pack)}</td><td>${esc(item.qty)}</td>${c.suppliers.map(s =>
+                    `<td>${item.prices[s.id] === "" || item.prices[s.id] == null ? "" : quoteMoney(item.prices[s.id])}</td>`
+                ).join("")}<td>${itemLowest ? quoteMoney(itemLowest.price) : ""}</td><td>${itemLowest ? esc(itemLowest.suppliers.join(", ")) : ""}</td><td>${esc(item.remarks)}</td></tr>`;
+            }).join("");
+            const totalRows = c.suppliers.map(s => {
+                const totals = quoteSupplierTotals(c, s.id);
+                const diff = totals && lowest ? totals.payable - lowest.totals.payable : null;
+                return `<tr><td>${esc(s.name)}</td><td>${totals ? quoteMoney(totals.gross) : ""}</td><td>${totals ? quoteMoney(totals.discount) : ""}</td><td>${totals ? quoteMoney(totals.net) : ""}</td><td>${totals ? quoteMoney(totals.gst) : ""}</td><td>${totals ? quoteMoney(totals.payable) : ""}</td><td>${diff === null ? "" : diff === 0 ? "Lowest" : quoteMoney(diff)}</td></tr>`;
+            }).join("");
+            return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(c.title || c.category + " Comparison")}</title><style>
+body{font-family:Arial,sans-serif;color:#111;margin:24px}h1{margin-bottom:4px}p{margin-top:0;color:#555}table{border-collapse:collapse;width:100%;margin:16px 0;font-size:11px}th,td{border:1px solid #777;padding:5px;text-align:left}th{background:#eee}.lowest{background:#d9f2df}
+</style></head><body><h1>${esc(c.title || c.category + " Comparison")}</h1><p>${esc(c.category)} · ${esc(c.date)} · GST ${quoteNumber(c.gst)}% · ${c.status === "Finalized" ? "Finalized" : "Open"}</p><p><b>Lowest total supplier:</b> ${esc(lowest ? lowest.name : "—")}</p>
+<h2>Items</h2><table><tr><th>Product</th><th>Pack / Unit</th><th>Qty</th>${c.suppliers.map(s => `<th>${esc(s.name)}</th>`).join("")}<th>Lowest</th><th>Lowest Supplier</th><th>Remarks</th></tr>${itemRows || `<tr><td colspan="${c.suppliers.length + 6}">No items.</td></tr>`}</table>
+<h2>Supplier Totals</h2><table><tr><th>Supplier</th><th>Gross</th><th>Discount</th><th>Net</th><th>GST</th><th>Total Payable</th><th>Diff vs Lowest</th></tr>${totalRows}</table></${"body"}></${"html"}>`;
+        }
+        function exportQuoteWord(id) {
+            const c = quoteComparison(id);
+            if (!c) return toast("Comparison not found");
+            try {
+                const blob = new Blob([quoteReportHtml(c)], { type: "application/msword" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                const safeName = (c.title || c.category + " Comparison").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
+                link.href = url;
+                link.download = (safeName || "Quote-Comparison") + ".doc";
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                toast("Word report downloaded");
+            } catch (error) {
+                toast("Word export failed: " + error.message);
+            }
+        }
+        function addQuoteSupplier(id) {
+            const c = quoteComparison(id);
+            c.suppliers.push({ id: quoteId("s"), name: "", discount: 0 });
+            save();
+            render();
+        }
+        function updateQuoteSupplier(id, supplierId, key, value) {
+            const s = quoteSupplier(quoteComparison(id), supplierId);
+            if (!s) return;
+            if (key === "discount") {
+                const discount = quoteNumber(value);
+                if (discount < 0 || discount > 100) return toast("Discount must be between 0% and 100%");
+                s.discount = discount;
+            } else {
+                s.name = value;
+            }
+            save();
+            render();
+        }
+        function removeQuoteSupplier(id, supplierId) {
+            const c = quoteComparison(id);
+            if (c.suppliers.length <= 2) return toast("A comparison needs at least two suppliers");
+            c.suppliers = c.suppliers.filter(s => s.id !== supplierId);
+            c.items.forEach(item => delete item.prices[supplierId]);
+            if (c.decision === supplierId) c.decision = "";
+            save();
+            render();
+        }
+        function addQuoteItem(id) {
+            const c = quoteComparison(id);
+            c.items.push({ id: quoteId("i"), product: "", pack: "", qty: "", prices: {}, remarks: "" });
+            save();
+            render();
+        }
+        function updateQuoteItem(id, itemId, key, value) {
+            const c = quoteComparison(id);
+            const item = c.items.find(i => i.id === itemId);
+            if (!item) return;
+            item[key] = value;
+            save();
+            render();
+        }
+        function updateQuotePrice(id, itemId, supplierId, value) {
+            const c = quoteComparison(id);
+            const item = c.items.find(i => i.id === itemId);
+            if (!item) return;
+            if (value === "") {
+                delete item.prices[supplierId];
+            } else {
+                const price = Number(value);
+                if (!Number.isFinite(price) || price < 0) return toast("Enter a valid price");
+                item.prices[supplierId] = price;
+            }
+            save();
+            render();
+        }
+        function updateQuoteDecision(id, supplierId) {
+            const c = quoteComparison(id);
+            c.decision = supplierId;
+            save();
+            render();
+        }
+        function deleteQuoteItem(id, itemId) {
+            const c = quoteComparison(id);
+            c.items = c.items.filter(i => i.id !== itemId);
+            save();
+            render();
+        }
+        function toggleQuoteFinalized(id) {
+            const c = quoteComparison(id);
+            c.status = c.status === "Finalized" ? "Open" : "Finalized";
+            save();
+            render();
+        }
+        function deleteQuoteComparison(id) {
+            if (!confirm("Delete this quote comparison?")) return;
+            S.quoteComparisons = S.quoteComparisons.filter(c => c.id !== id);
+            save();
+            render();
+        }
         async function pmApplyWorkbook(workbook, silent = false) {
             let added = 0, updated = 0, skipped = 0;
 
@@ -3147,6 +3422,7 @@ ${one ? lockCard(RS) : ""}`
             if (k === "sout" && (cur === "sout" || (cur === "sentry" && SE && SE.type === "ISSUE"))) return true;
             if (k === "inout" && cur === "inout") return true;
             if (k === "reports" && (cur === "reports" || cur === "stock" || cur === "mend" || cur === "sled")) return true;
+            if (k === "qc" && (cur === "qc" || cur === "qcn" || cur === "qcd")) return true;
             return false;
         };
         function render() {
@@ -3183,6 +3459,9 @@ ${one ? lockCard(RS) : ""}`
                 stock: reportsView,
                 mend: reportsView,
                 pm: pmView,
+                qc: quoteComparisonView,
+                qcn: quoteComparisonCreateView,
+                qcd: quoteComparisonDetailView,
                 vendors: vendView,
                 sites: siteManagementView
             };

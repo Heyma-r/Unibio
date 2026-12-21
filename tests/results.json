@@ -1,6 +1,6 @@
 {
-  "total": 31,
-  "pass": 31,
+  "total": 36,
+  "pass": 36,
   "fail": 0,
   "results": [
     {
@@ -8,7 +8,11 @@
       "status": "PASS"
     },
     {
-      "name": "auth: valid credentials sign in, profile applied, nav rendered",
+      "name": "auth: valid username signs in, profile applied, nav rendered",
+      "status": "PASS"
+    },
+    {
+      "name": "auth: Store In-charge sees only inventory tabs and cannot navigate elsewhere",
       "status": "PASS"
     },
     {
@@ -56,6 +60,10 @@
       "status": "PASS"
     },
     {
+      "name": "PO status: shipping-site filter limits rows to the selected site",
+      "status": "PASS"
+    },
+    {
       "name": "multi-system sync: PO created on system A appears on system B (original bug regression)",
       "status": "PASS"
     },
@@ -65,6 +73,10 @@
     },
     {
       "name": "GRN submit: record created, accepted qty synced into stock, then editable",
+      "status": "PASS"
+    },
+    {
+      "name": "GRN and bill entry: shipping-site details are shown and persisted",
       "status": "PASS"
     },
     {
@@ -100,6 +112,10 @@
       "status": "PASS"
     },
     {
+      "name": "quote comparison: manual suppliers, items and lowest total are shown",
+      "status": "PASS"
+    },
+    {
       "name": "vendor: new vendor goes Pending, approval marks approved",
       "status": "PASS"
     },
@@ -124,7 +140,11 @@
       "status": "PASS"
     },
     {
-      "name": "login.html: signs in through Supabase with entered credentials",
+      "name": "login.html: signs in through Supabase with entered email",
+      "status": "PASS"
+    },
+    {
+      "name": "login.html: signs in through Supabase with entered username",
       "status": "PASS"
     }
   ]
