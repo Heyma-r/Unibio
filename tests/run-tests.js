@@ -620,7 +620,8 @@ test("quote comparison: manual suppliers, items and lowest total are shown", asy
     const id = app.run("QC_SELECTED");
     app.run(`addQuoteItem("${id}")`);
     const itemId = app.run(`S.quoteComparisons[0].items[0].id`);
-    app.run(`updateQuoteItem("${id}","${itemId}","product","Test Product")`);
+    app.run(`window.scrollTo = (x,y) => { window.__scrollCall = [x,y]; }; Object.defineProperty(window,"scrollY",{configurable:true,value:420}); updateQuoteItem("${id}","${itemId}","product","Test Product")`);
+    eq(app.run(`window.__scrollCall[1]`), 420);
     app.run(`updateQuoteItem("${id}","${itemId}","qty","2")`);
     app.run(`updateQuotePrice("${id}","${itemId}","a","100")`);
     app.run(`updateQuotePrice("${id}","${itemId}","b","80")`);

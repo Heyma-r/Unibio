@@ -3425,7 +3425,10 @@ ${one ? lockCard(RS) : ""}`
             if (k === "qc" && (cur === "qc" || cur === "qcn" || cur === "qcd")) return true;
             return false;
         };
+        let renderedPage = null;
         function render() {
+            const preserveQuoteScroll = renderedPage === "qcd" && cur === "qcd";
+            const scrollY = preserveQuoteScroll ? window.scrollY : 0;
             renderWho();
             if (!canAccessPage(cur)) cur = "grnbill";
             const n = pending();
@@ -3466,7 +3469,8 @@ ${one ? lockCard(RS) : ""}`
                 sites: siteManagementView
             };
             document.getElementById("main").innerHTML = (m[cur] || dashboardView)();
-            window.scrollTo(0, 0);
+            window.scrollTo(0, scrollY);
+            renderedPage = cur;
         }
         checkAuthAndDisplay();
     </script>
